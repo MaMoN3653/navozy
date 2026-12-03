@@ -119,40 +119,41 @@ header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
 const ECON={incomeTax:0.20,vat:0.20,propertyTaxYear:0.01,landTaxYear:0.005,monthlyUpkeep:0.0015,depositRate:0.10};
 const DIFFICULTY={easy:{startCash:90000,upkeepMul:0.8,label:"Новичок"},normal:{startCash:75000,upkeepMul:1.0,label:"Опытный"},hard:{startCash:60000,upkeepMul:1.2,label:"Акула"}};
 
-// Базовые данные для генератора
 const CITIES = [
   {name:"Минск", type:"city"}, {name:"Гомель", type:"city"}, {name:"Брест", type:"city"}, {name:"Гродно", type:"city"}, {name:"Витебск", type:"city"}, {name:"Могилёв", type:"city"},
   {name:"Борисов", type:"town"}, {name:"Жодино", type:"town"}, {name:"Молодечно", type:"town"}, {name:"Смолевичи", type:"town"}, {name:"Полоцк", type:"town"}, {name:"Лида", type:"town"}
 ];
 
-const LOT_TYPES = [
-  {cat:"Жилая", title:"{rooms}-к квартира", basePrice:30000, hasVAT:false, canRent:false},
-  {cat:"Коммерция", title:"Торговое помещение {area} м²", basePrice:18000, hasVAT:true, canRent:true},
-  {cat:"Коммерция", title:"Офис {area} м²", basePrice:40000, hasVAT:true, canRent:true},
-  {cat:"Машиноместа", title:"Машиноместо", basePrice:12000, hasVAT:true, canRent:true},
-  {cat:"Загород", title:"Загородный дом {area} м²", basePrice:35000, hasVAT:false, canRent:false},
-  {cat:"Гаражи", title:"Гараж-бокс", basePrice:8000, hasVAT:true, canRent:true},
-  {cat:"Земля", title:"Земельный участок {area} соток", basePrice:15000, hasVAT:true, canRent:false}
-];
-
-const TRAPS = [
-  {id:"priv", name:"Приватизация", isGood:false, loss:8000, text:"В приватизации участвовал бывший член семьи. Пожизненное право пользования. Выселить нельзя.", legal:["Приватизация 1996 г., супруг(а) участвовал(а)","Отказ от приватизации не давал","Постоянная регистрация"]},
+// Юридические ситуации для ЖИЛЬЯ
+const RESIDENTIAL_TRAPS = [
+  {id:"priv", name:"Приватизация", isGood:false, loss:8000, text:"В приватизации участвовал бывший член семьи. Пожизненное право пользования. Выселить нельзя.", legal:["Квартира приватизирована в 1996 г.","Бывший супруг(а) участвовал(а) в приватизации","Отказ от приватизации не давал"]},
   {id:"sop", name:"Ребёнок в СОП", isGood:false, loss:12000, text:"Ребёнок в социально опасном положении. Опека заблокирует выселение.", legal:["Несовершеннолетний ребёнок","Признан в СОП","Другого жилья у семьи нет"]},
   {id:"army", name:"Срочник", isGood:false, loss:6000, text:"За солдатом-срочником сохраняется право пользования до демобилизации.", legal:["Сын 19 лет на срочной службе","Прописан в квартире","Демобилизация через 1.5 года"]},
   {id:"rent", name:"Договор найма", isGood:false, loss:7000, text:"Смена собственника не прекращает договор найма. Ждать 2-3 года.", legal:["Договор найма на 3 года","Зарегистрирован в ЕГРНИ","Арендаторы живут и платят"]},
-  {id:"arrest", name:"Арест", isGood:false, loss:4000, text:"Арест не снят до торгов. Регистрация права невозможна.", legal:["Наложен арест ОПИ","Не снят перед торгами","Долги по ЖКУ"]},
+  {id:"wall", name:"Несущая стена", isGood:false, loss:4000, text:"Снесена несущая стена. Узаконить невозможно, восстановление за свой счёт.", legal:["Самовольная перепланировка","Снесена несущая стена","Техпаспорт с отметкой"]},
+  {id:"child_no_sop", name:"Ребёнок без СОП", isGood:true, loss:0, text:"Ребёнок не в СОП, у второго родителя есть жильё. Выселение разрешено.", legal:["Несовершеннолетний","Не в СОП","У матери есть 2-к квартира"]},
+  {id:"mortg", name:"Ипотека", isGood:true, loss:0, text:"Ипотека снимается автоматически (ст. 333 ГК). Восстановление перегородки за $300.", legal:["Ипотека банка","Залог прекращается","Перегородка из ГКЛ"]},
+  {id:"nd", name:"Наркодиспансер", isGood:true, loss:0, text:"Должник на учёте в НД, но дееспособности не лишён. Торги пройдут штатно.", legal:["Учёт в наркодиспансере","Дееспособности не лишён","Суд заочно выселит"]},
+  {id:"prison", name:"Осуждённый", isGood:true, loss:0, text:"Должник в колонии. Брони жилья нет. Суд заочно выселит.", legal:["Отбывает срок 5 лет","Прописан в квартире","Брони нет"]},
+  {id:"clean", name:"Чистое дело", isGood:true, loss:0, text:"Юридически чистый объект. Пустой, без обременений.", legal:["Зарегистрированных нет","Обременений нет","Ключи у ОПИ"]}
+];
+
+// Юридические ситуации для ЗЕМЛИ / ДОМОВ
+const LAND_TRAPS = [
   {id:"pnv", name:"ПНВ (земля)", isGood:false, loss:9500, text:"Пожизненное наследуемое владение. ООО не может владеть. Выкуп по кадастру.", legal:["Земля на праве ПНВ","Только для граждан РБ","ООО — отказ БРТИ"]},
   {id:"lph", name:"ЛПХ (земля)", isGood:false, loss:3000, text:"Участок для ЛПХ. Юрлицо не может купить.", legal:["Целевое: ЛПХ","Только для граждан РБ","Регистратор откажет"]},
   {id:"st", name:"Дача в СТ", isGood:false, loss:2500, text:"Коллективное садоводство. ООО не может покупать.", legal:["Участок в СТ","Коллективное садоводство","ООО откажут в регистрации"]},
-  {id:"wall", name:"Несущая стена", isGood:false, loss:4000, text:"Снесена несущая стена. Узаконить невозможно, восстановление за свой счёт.", legal:["Самовольная перепланировка","Снесена несущая стена","Техпаспорт с отметкой"]},
-  {id:"monum", name:"Памятник", isGood:false, loss:15000, text:"Памятник архитектуры. Реставрация требует лицензии и огромных затрат.", legal:["Включён в Госсписок","Запрещено менять фасад","Охранные обязательства"]},
   {id:"demol", name:"Зона сноса", isGood:false, loss:5000, text:"Дом под снос. Деньги замораживаются на 1-2 года.", legal:["Включён в программу реновации","Снос в 2026-2027","Компенсация через суд"]},
-  {id:"share", name:"Доля", isGood:false, loss:6000, text:"1/2 или 1/3 доли. Продать сложно, выселить сособственников нельзя.", legal:["Сособственник живёт в квартире","От выкупа отказывается","Дисконт 50-60% при продаже"]},
-  {id:"nd", name:"Наркодиспансер", isGood:true, loss:0, text:"Должник на учёте в НД, но дееспособности не лишён. Торги пройдут штатно.", legal:["Учёт в наркодиспансере","Дееспособности не лишён","Суд заочно выселит"]},
-  {id:"prison", name:"Осуждённый", isGood:true, loss:0, text:"Должник в колонии. Брони жилья нет. Суд заочно выселит.", legal:["Отбывает срок 5 лет","Прописан в квартире","Брони нет"]},
-  {id:"mortg", name:"Ипотека", isGood:true, loss:0, text:"Ипотека снимается автоматически (ст. 333 ГК). Восстановление перегородки за $300.", legal:["Ипотека банка","Залог прекращается","Перегородка из ГКЛ"]},
-  {id:"child_no_sop", name:"Ребёнок без СОП", isGood:true, loss:0, text:"Ребёнок не в СОП, у второго родителя есть жильё. Выселение разрешено.", legal:["Несовершеннолетний","Не в СОП","У матери есть 2-к квартира"]},
-  {id:"clean", name:"Чистое дело", isGood:true, loss:0, text:"Юридически чистый объект. Пустой, без обременений.", legal:["Зарегистрированных нет","Обременений нет","Ключи у ОПИ"]}
+  {id:"monum", name:"Памятник", isGood:false, loss:15000, text:"Памятник архитектуры. Реставрация требует лицензии и огромных затрат.", legal:["Включён в Госсписок","Запрещено менять фасад","Охранные обязательства"]},
+  {id:"clean_land", name:"Чистая земля", isGood:true, loss:0, text:"Земля в частной собственности, целевое назначение позволяет ООО владеть объектом.", legal:["Частная собственность","Обременений нет","Целевое назначение подходит"]}
+];
+
+// Юридические ситуации для КОММЕРЦИИ / ГАРАЖЕЙ / ПАРКИНГОВ
+const COMMERCIAL_TRAPS = [
+  {id:"arrest", name:"Арест", isGood:false, loss:4000, text:"Арест не снят до торгов. Регистрация права невозможна.", legal:["Наложен арест ОПИ","Не снят перед торгами","Требуется судебное снятие"]},
+  {id:"debt", name:"Долги ТС", isGood:false, loss:3000, text:"Огромные долги перед товариществом собственников. Переходят на нового владельца.", legal:["Долг по членским взносам","ТС подаст в суд","Без оплаты нет доступа"]},
+  {id:"tenant", name:"Проблемный арендатор", isGood:false, loss:6000, text:"Арендатор с долгосрочным договором и низкой ставкой. Расторгнуть нельзя.", legal:["Договор на 5 лет","Ставка ниже рынка в 3 раза","Штрафы за расторжение"]},
+  {id:"clean_comm", name:"Чистое дело", isGood:true, loss:0, text:"Юридически чистый объект. Обременений нет, можно сдавать или продавать.", legal:["Арендаторов нет","Обременений нет","Долгов перед ТС нет"]}
 ];
 
 let gameState={cash:75000,assetsValue:0,monthlyRent:0,netProfit:0,correctCount:0,answeredCount:0,history:[],month:0,difficulty:'normal',currentLot:null};
@@ -183,88 +184,99 @@ function updateDashboard(){
 // ГЕНЕРАТОР СЛУЧАЙНЫХ ЛОТОВ
 function generateRandomLot() {
   const city = CITIES[Math.floor(Math.random() * CITIES.length)];
-  const lotType = LOT_TYPES[Math.floor(Math.random() * LOT_TYPES.length)];
-  const trap = TRAPS[Math.floor(Math.random() * TRAPS.length)];
+  
+  // Выбираем категорию
+  const r = Math.random();
+  let cat, title, trapList;
+  
+  if (r < 0.5) {
+    cat = "Жилая"; trapList = RESIDENTIAL_TRAPS;
+  } else if (r < 0.7) {
+    cat = "Коммерция"; trapList = COMMERCIAL_TRAPS;
+  } else if (r < 0.85) {
+    cat = "Машиноместа"; trapList = COMMERCIAL_TRAPS;
+  } else if (r < 0.95) {
+    cat = "Загород"; trapList = LAND_TRAPS;
+  } else {
+    cat = "Земля"; trapList = LAND_TRAPS;
+  }
+
+  const trap = trapList[Math.floor(Math.random() * trapList.length)];
   
   // Генерация характеристик
   let rooms = "", area = "", floor = "", totalFloors = "", year = 1970 + Math.floor(Math.random() * 55);
-  if (lotType.cat === "Жилая") {
+  if (cat === "Жилая") {
     rooms = Math.floor(Math.random() * 4) + 1;
     area = 30 + rooms * 15 + Math.floor(Math.random() * 10);
     totalFloors = Math.floor(Math.random() * 12) + 5;
     floor = Math.floor(Math.random() * totalFloors) + 1;
-  } else if (lotType.cat === "Коммерция") {
+    title = `${rooms}-к квартира в ${city.name}`;
+  } else if (cat === "Коммерция") {
     area = 40 + Math.floor(Math.random() * 150);
-  } else if (lotType.cat === "Загород") {
+    title = Math.random()>0.5 ? `Торговое помещение ${area} м² (${city.name})` : `Офис ${area} м² (${city.name})`;
+  } else if (cat === "Машиноместа") {
+    area = 18;
+    title = `Машиноместо в паркинге (${city.name})`;
+  } else if (cat === "Загород") {
     area = 70 + Math.floor(Math.random() * 150);
-  } else if (lotType.cat === "Земля") {
+    title = `Загородный дом ${area} м² (${city.name})`;
+  } else if (cat === "Земля") {
     area = 6 + Math.floor(Math.random() * 20);
+    title = `Земельный участок ${area} соток (${city.name})`;
   }
 
-  let title = lotType.title
-    .replace("{rooms}", rooms)
-    .replace("{area}", area);
-  
-  if (lotType.cat === "Жилая") title += ` в ${city.name}`;
-  else title += ` (${city.name})`;
-
   // Цена
-  let basePrice = lotType.basePrice;
-  if (lotType.cat === "Жилая") basePrice = 15000 + rooms * 12000 + (city.type === "city" ? 10000 : 0);
-  if (lotType.cat === "Коммерция") basePrice = 15000 + area * 150;
-  if (lotType.cat === "Загород") basePrice = 10000 + area * 100;
-  if (lotType.cat === "Земля") basePrice = 5000 + area * 800;
-  if (lotType.cat === "Машиноместа") basePrice = 10000 + Math.floor(Math.random() * 5000);
+  let basePrice = 15000;
+  if (cat === "Жилая") basePrice = 15000 + rooms * 12000 + (city.type === "city" ? 10000 : 0);
+  if (cat === "Коммерция") basePrice = 15000 + area * 150;
+  if (cat === "Загород") basePrice = 10000 + area * 100;
+  if (cat === "Земля") basePrice = 5000 + area * 800;
+  if (cat === "Машиноместа") basePrice = 10000 + Math.floor(Math.random() * 5000);
 
   basePrice = Math.round(basePrice / 100) * 100;
   let priceUSD = basePrice + Math.floor(Math.random() * 5000) - 2500;
   
-  // Скидка за повторные торги
   let auctionType = Math.random() > 0.5 ? "repeat" : "primary";
   let discount = auctionType === "repeat" ? 0.8 : 1.0;
   priceUSD = Math.round(priceUSD * discount);
   if(priceUSD < 5000) priceUSD = 5000;
 
-  // Рыночная цена
   let marketMin = Math.round(priceUSD * (1.4 + Math.random() * 0.3));
   let marketMax = Math.round(marketMin * (1.05 + Math.random() * 0.1));
   let marketUSD = `$${marketMin.toLocaleString()} – $${marketMax.toLocaleString()}`;
 
   // Спецификация
   let specs = [];
-  if (lotType.cat === "Жилая") {
+  if (cat === "Жилая") {
     specs.push(`${area} м², ${floor}/${totalFloors} эт., панель/кирпич ${year}`);
     specs.push(Math.random() > 0.5 ? "Требуется косметический ремонт" : "Жилое состояние, окна ПВХ");
-  } else if (lotType.cat === "Коммерция") {
+  } else if (cat === "Коммерция") {
     specs.push(`${area} м², 1-й этаж, отдельный вход`);
     specs.push(Math.random() > 0.5 ? "Требуется ремонт" : "Готово к сдаче");
-  } else if (lotType.cat === "Загород") {
+  } else if (cat === "Загород") {
     specs.push(`${area} м², ${year} г.п., газ, вода`);
     specs.push(Math.random() > 0.5 ? "Хорошее состояние" : "Требуется ремонт");
-  } else if (lotType.cat === "Земля") {
+  } else if (cat === "Земля") {
     specs.push(`${area} соток, ровный, сухой`);
     specs.push("Электричество по границе");
-  } else if (lotType.cat === "Гаражи") {
-    specs.push(`${area > 0 ? 18 : 36} м², капитальный, свет`);
-    specs.push("Сухой, в хорошем состоянии");
-  } else if (lotType.cat === "Машиноместа") {
+  } else if (cat === "Машиноместа") {
     specs.push("Подземный паркинг, отапливаемый");
     specs.push("Свободно, чипы у ТС");
   }
-  specs.push(`Взыскание: ${["кредит банка", "долги ИП", "налоги", "алименты", "возмещение ущерба"][Math.floor(Math.random()*5)]}`);
+  
+  let reasons = ["кредит банка", "долги ИП", "налоги", "алименты", "возмещение ущерба"];
+  specs.push(`Взыскание: ${reasons[Math.floor(Math.random()*reasons.length)]}`);
 
-  // Юридические данные (из ловушки)
+  // Юридические данные
   let legal = [...trap.legal];
   
-  // Экономика
   let isGood = trap.isGood;
   let lossAmount = trap.loss;
   
-  // Если объект хороший, считаем прибыль
   let flipCost = priceUSD;
   let flipRevenue = Math.round(marketMin * (0.95 + Math.random() * 0.1));
-  let hasVAT = lotType.hasVAT;
-  let canRent = lotType.canRent && isGood;
+  let hasVAT = (cat === "Коммерция" || cat === "Машиноместа" || cat === "Гаражи" || cat === "Земля");
+  let canRent = (cat === "Коммерция" || cat === "Машиноместа" || cat === "Гаражи") && isGood;
   
   let rentCost = priceUSD;
   let assetValue = Math.round(priceUSD * (1.2 + Math.random() * 0.3));
@@ -280,7 +292,7 @@ function generateRandomLot() {
     id: Date.now() + Math.random(),
     title: title,
     region: `${city.name}${city.type === 'city' ? '' : ', обл.'}`,
-    category: lotType.cat,
+    category: cat,
     auctionType: auctionType,
     priceUSD: priceUSD,
     priceBYN: `${Math.round(priceUSD * 3.2)} BYN`,
