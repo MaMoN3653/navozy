@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>e-Auction Simulator BY — Флиппинг за ООО</title>
+<title>e-Auction Simulator BY — Бесконечный флиппинг</title>
 <style>
 :root{--bg:#0b1220;--surface:#151f33;--border:#2a3a57;--text:#eef3fb;--muted:#8fa3c2;--primary:#3b82f6;--primary-hover:#2563eb;--success:#10b981;--success-bg:rgba(16,185,129,.12);--danger:#ef4444;--danger-bg:rgba(239,68,68,.12);--warning:#f59e0b;--warning-bg:rgba(245,158,11,.12);--purple:#8b5cf6}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -46,7 +46,7 @@ header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
 .btn-action{flex:1;min-width:170px;padding:13px 16px;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:opacity 0.2s}
 .btn-action:disabled{opacity:.4;cursor:not-allowed}
 .btn-action span{font-size:11px;font-weight:400;opacity:.85}
-.btn-flip{background:var(--success);color:#064e3b}.btn-rent{background:var(--purple);color:#fff}.btn-pass{background:#334155;color:#f8fafc}.btn-bid{background:var(--primary);color:#fff}.btn-bid2{background:var(--primary-hover);color:#fff}
+.btn-flip{background:var(--success);color:#064e3b}.btn-rent{background:var(--purple);color:#fff}.btn-pass{background:#334155;color:#f8fafc}
 .verdict-box{margin-top:18px;padding:18px;border-radius:12px;border:1px solid var(--border);display:none}
 .verdict-box.good{background:var(--success-bg);border-color:var(--success)}
 .verdict-box.bad{background:var(--danger-bg);border-color:var(--danger)}
@@ -55,19 +55,14 @@ header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
 .verdict-text{font-size:14px;margin-bottom:12px}
 .verdict-math{background:rgba(11,18,32,.7);padding:11px 13px;border-radius:8px;font-size:13px;margin-bottom:12px;border-left:3px solid var(--primary)}
 .btn-next{background:var(--primary);color:#fff;border:none;padding:11px 22px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer}
-.auction-box{background:rgba(11,18,32,.6);border:1px solid var(--primary);border-radius:12px;padding:16px;margin-top:14px}
-.auction-price{font-size:26px;font-weight:800;color:var(--warning);margin-bottom:4px}
-.auction-leader{font-size:13px;margin-bottom:12px}
-.bot-list{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
-.bot-row{display:flex;justify-content:space-between;font-size:13px;padding:6px 10px;background:rgba(255,255,255,.03);border-radius:6px}
-.bot-row.active{border:1px solid var(--warning);background:var(--warning-bg)}
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:14px;z-index:100}
 .modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;max-width:720px;width:100%;max-height:85vh;overflow-y:auto;padding:22px}
 .modal h2{margin-bottom:10px;font-size:19px}.modal h3{margin:12px 0 6px;font-size:14px;color:#60a5fa}
 .modal p,.modal li{font-size:13.5px;color:#cbd5e1;margin-bottom:6px}.modal ul{padding-left:18px}
 .history-item{padding:9px 11px;border-bottom:1px solid var(--border);font-size:13px;display:flex;justify-content:space-between;gap:10px}
-.summary-screen{text-align:center;padding:16px 8px}
-.rank-badge{display:inline-block;background:var(--warning-bg);color:var(--warning);border:1px solid var(--warning);padding:6px 14px;border-radius:999px;font-weight:800;margin-bottom:16px}
+.bankrupt-screen{text-align:center;padding:30px 10px}
+.bankrupt-screen h2{font-size:28px;color:var(--danger);margin-bottom:12px}
+.bankrupt-screen p{color:var(--muted);margin-bottom:20px;font-size:16px}
 </style>
 </head>
 <body>
@@ -75,7 +70,7 @@ header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
   <header>
     <div class="brand">
       <div class="brand-badge">e-AUCTION BY</div>
-      <div><h1>Симулятор флиппинга за ООО · РБ</h1><p id="modeLabel">ОСН · налог на прибыль 20% · НДС 20% для коммерции</p></div>
+      <div><h1>Бесконечный симулятор флиппинга</h1><p id="modeLabel">ОСН · налог на прибыль 20% · НДС 20% для коммерции</p></div>
     </div>
     <div class="controls">
       <button class="btn-sm" onclick="openModal('rulesModal')">📚 Законы РБ</button>
@@ -88,7 +83,7 @@ header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
     <div class="stat-card"><div class="stat-label">Кэш ООО</div><div class="stat-value val-green" id="cashVal">$75 000</div><div class="stat-sub" id="loanVal">Заём: $75 000</div></div>
     <div class="stat-card"><div class="stat-label">Активы</div><div class="stat-value val-purple" id="assetsVal">$0</div><div class="stat-sub" id="rentFlowVal">Аренда: $0 / мес</div></div>
     <div class="stat-card"><div class="stat-label">Чистая прибыль</div><div class="stat-value val-blue" id="profitVal">$0</div><div class="stat-sub">После всех налогов</div></div>
-    <div class="stat-card"><div class="stat-label">Месяц / Лоты</div><div class="stat-value val-warn" id="progressVal">0 / 12</div><div class="stat-sub" id="timelineVal">Прошло: 0 мес.</div></div>
+    <div class="stat-card"><div class="stat-label">Сделок / Месяц</div><div class="stat-value val-warn" id="progressVal">0 / ∞</div><div class="stat-sub" id="timelineVal">Прошло: 0 мес.</div></div>
   </div>
   <div id="gameArea"></div>
 </div>
@@ -102,8 +97,6 @@ header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
     <ul><li><b>НЕЛЬЗЯ ООО:</b> ПНВ, ЛПХ, коллективное садоводство.</li><li><b>МОЖНО ООО:</b> частная собственность под ИЖС, коммерция, доли.</li></ul>
     <h3>3. Налоги ООО</h3>
     <ul><li><b>Жильё:</b> без НДС, налог на прибыль 20%.</li><li><b>Коммерция:</b> НДС 20% + налог на прибыль 20%.</li><li><b>Налог на недвижимость:</b> 1% в год.</li></ul>
-    <h3>4. Торги ОПИ</h3>
-    <ul><li>Задаток 10%. При отказе после победы — сгорает.</li><li>Шаг торгов 5%.</li><li>Повторные торги — минус 20%.</li></ul>
     <div style="margin-top:14px;text-align:right"><button class="btn-next" onclick="closeModal('rulesModal')">Понятно</button></div>
   </div>
 </div>
@@ -114,7 +107,7 @@ header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
 
 <div class="modal-overlay" id="settingsModal" onclick="if(event.target===this)closeModal('settingsModal')">
   <div class="modal">
-    <h2>⚙️ Настройки</h2><h3>Сложность</h3><p style="font-size:13px;color:var(--muted);margin-bottom:10px">Влияет на стартовый кэш и агрессивность ботов.</p>
+    <h2>⚙️ Настройки</h2><h3>Сложность</h3><p style="font-size:13px;color:var(--muted);margin-bottom:10px">Влияет на стартовый кэш и расходы на содержание.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-sm" onclick="setDifficulty('easy')">🌱 Новичок</button><button class="btn-sm" onclick="setDifficulty('normal')">⚖️ Опытный</button><button class="btn-sm" onclick="setDifficulty('hard')">🦈 Акула</button></div>
     <h3 style="margin-top:16px">Сохранение</h3><p style="font-size:13px;color:var(--muted);margin-bottom:10px">Прогресс сохраняется в localStorage.</p>
     <button class="btn-sm" onclick="clearSave()">🗑️ Удалить сохранение</button>
@@ -123,50 +116,57 @@ header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
 </div>
 
 <script>
-const ECON={incomeTax:0.20,vat:0.20,propertyTaxYear:0.01,landTaxYear:0.005,monthlyUpkeep:0.0015,idlePenaltyMonths:6,idlePenaltyRate:0.02,depositRate:0.10,bidStepRate:0.05};
-const DIFFICULTY={easy:{startCash:90000,botAggro:0.7,upkeepMul:0.8,label:"Новичок"},normal:{startCash:75000,botAggro:1.0,upkeepMul:1.0,label:"Опытный"},hard:{startCash:60000,botAggro:1.3,upkeepMul:1.2,label:"Акула"}};
-const BOTS=[{id:"aggr",name:"ООО «ГомельИнвест»",style:"aggressive"},{id:"caut",name:"ИП Ковалёв",style:"cautious"},{id:"rand",name:"ООО «БрестСтрой»",style:"random"}];
+const ECON={incomeTax:0.20,vat:0.20,propertyTaxYear:0.01,landTaxYear:0.005,monthlyUpkeep:0.0015,depositRate:0.10};
+const DIFFICULTY={easy:{startCash:90000,upkeepMul:0.8,label:"Новичок"},normal:{startCash:75000,upkeepMul:1.0,label:"Опытный"},hard:{startCash:60000,upkeepMul:1.2,label:"Акула"}};
 
-const ALL_LOTS=[
-{id:1,title:"1-к квартира в Чижовке (Минск)",region:"г. Минск, Заводской",category:"Жилая",auctionType:"repeat",priceUSD:38500,priceBYN:"124 000 BYN",marketUSD:"$51 000 – $54 000",specs:["33 м², 5/9 эт., панель 1979","Советское состояние, окна ПВХ","Взыскание: долг по расписке"],legal:["Прописан только должник (36 л., холост, детей нет)","Другого жилья нет","Долг ЖКУ 1 400 BYN (за должником)"],canRent:false,isGood:true,canFlip:true,flipCost:39000,flipRevenue:52500,hasVAT:false,rentCost:39000,assetValue:48000,monthlyRentNet:0,lossAmount:0,verdictTitle:"Отличный флип!",verdictText:"П.2 ст.89 ЖК РБ: выселение без жилья за 3–4 мес. Долги ЖКУ за должником. Без НДС (ст.118 НК РБ)."},
-{id:2,title:"2-к квартира с бывшей супругой (Борисов)",region:"Минская обл., Борисов",category:"Жилая",auctionType:"primary",priceUSD:28500,priceBYN:"92 000 BYN",marketUSD:"$38 500 – $40 500",specs:["45 м², 2/5 эт., кирпич 1974","Осмотр не проводился","Взыскание: кредит банка"],legal:["Прописаны должник и бывшая супруга (развод 5 лет)","Приватизация 1996, супруга участвовала","Долг ЖКУ 2 800 BYN"],canRent:false,isGood:false,canFlip:false,flipCost:28500,flipRevenue:0,hasVAT:false,rentCost:28500,assetValue:0,monthlyRentNet:0,lossAmount:7500,verdictTitle:"Ловушка! «Вечный» жилец",verdictText:"Ст.89 ЖК РБ: участвовавший в приватизации сохраняет бессрочное право пользования. Неликвид."},
-{id:3,title:"Дом с участком 10 соток (Смолевичи)",region:"Минская обл., Смолевичи",category:"Загород",auctionType:"repeat",priceUSD:45000,priceBYN:"145 000 BYN",marketUSD:"$72 000 – $76 000",specs:["110 м², 2008, газ, вода","Хорошее состояние, пустой","Взыскание: долги ИП"],legal:["Зарегистрированных нет","Земля на праве ПНВ","Переход по Кодексу о земле"],canRent:false,isGood:false,canFlip:false,flipCost:45000,flipRevenue:0,hasVAT:false,rentCost:45000,assetValue:0,monthlyRentNet:0,lossAmount:9500,verdictTitle:"Земельная ловушка для ООО!",verdictText:"ПНВ только гражданам РБ (ст.14 Кодекса о земле). Выкуп по кадастру — потери ~$10k."},
-{id:4,title:"Торговое помещение 72 м² (Полоцк)",region:"Витебская обл., Полоцк",category:"Коммерция",auctionType:"repeat",priceUSD:18000,priceBYN:"58 000 BYN",marketUSD:"$38 000 – $42 000",specs:["72 м², 1-й эт., отдельный вход","Косметический ремонт","Взыскание: налоги ИП"],legal:["Арендаторов и прописанных нет","Торговое назначение","Обременений нет"],canRent:true,isGood:true,canFlip:true,bestStrategy:"rent",flipCost:22000,flipRevenue:39500,hasVAT:true,rentCost:22000,assetValue:40000,monthlyRentNet:620,lossAmount:0,verdictTitle:"Супер-лот под аренду!",verdictText:"Цена вдвое ниже рынка. НДС 20% при продаже, аренда ~$620/мес, окупаемость <3 лет."},
-{id:5,title:"3-к квартира у м. «Спортивная» (Минск)",region:"г. Минск, Фрунзенский",category:"Жилая",auctionType:"repeat",priceUSD:59500,priceBYN:"192 000 BYN",marketUSD:"$88 000 – $93 000",specs:["64 м², 6/9 эт., панель 1984","Полный косметический ремонт","Взыскание: поручительство"],legal:["Прописаны должник и дочь 12 лет","Мать в разводе, 2-к в Минске, ребёнок живёт с ней","Ребёнок НЕ в СОП"],canRent:false,isGood:true,canFlip:true,flipCost:75000,flipRevenue:90500,hasVAT:false,rentCost:75000,assetValue:85000,monthlyRentNet:0,lossAmount:0,verdictTitle:"Верный расчёт!",verdictText:"Ребёнок не в СОП, у матери есть жильё — суд выселит отца и снимет ребёнка с учёта по месту матери."},
-{id:6,title:"2-к квартира с договором найма (Жодино)",region:"Минская обл., Жодино",category:"Жилая",auctionType:"repeat",priceUSD:22000,priceBYN:"71 000 BYN",marketUSD:"$32 500 – $34 500",specs:["49 м², 3/5 эт., панель 1982","Жилое состояние","Взыскание: налоги ИП"],legal:["Прописаны должник и сын 19 л. (срочная служба)","Договор найма на 3 года","Живут арендаторы"],canRent:false,isGood:false,canFlip:false,flipCost:22000,flipRevenue:0,hasVAT:false,rentCost:22000,assetValue:0,monthlyRentNet:0,lossAmount:5500,verdictTitle:"Двойная заморозка!",verdictText:"Ст.55 ЖК РБ: найм не прекращается — ждать 2,5 года. Ст.61: за солдатом сохраняется право пользования."},
-{id:7,title:"3 машиноместа («Маяк Минска»)",region:"г. Минск, Первомайский",category:"Машиноместа",auctionType:"repeat",priceUSD:29800,priceBYN:"96 000 BYN",marketUSD:"$48 000 – $54 000 (за 3)",specs:["3 места одним лотом","Отапливаемый паркинг","Взыскание: ликвидируемый застройщик"],legal:["Назначение: хранение ТС","Долгов перед ТС нет","Аренда 1 места ~$75/мес"],canRent:true,isGood:true,canFlip:true,bestStrategy:"flip",flipCost:31700,flipRevenue:51000,hasVAT:true,rentCost:31700,assetValue:48000,monthlyRentNet:180,lossAmount:0,verdictTitle:"Опт под розницу!",verdictText:"Выкуп 3 мест за ~$31,7k и продажа поштучно по $17k даёт быстрый профит с НДС и налогом на прибыль."},
-{id:8,title:"Дом с участком ЛПХ (под Лидой)",region:"Гродненская обл., Лида",category:"Загород",auctionType:"repeat",priceUSD:14300,priceBYN:"46 000 BYN",marketUSD:"$26 500 – $29 000",specs:["78 м², 1995, газ, баня","Хорошее состояние","Взыскание: потребкредит"],legal:["Зарегистрированных нет","Земля 25 соток, ЛПХ"],canRent:false,isGood:false,canFlip:false,flipCost:14300,flipRevenue:0,hasVAT:false,rentCost:14300,assetValue:0,monthlyRentNet:0,lossAmount:3000,verdictTitle:"Отказ БРТИ!",verdictText:"Ст.12, 42 Кодекса о земле: ЛПХ только гражданам РБ. Регистратор откажет ООО."},
-{id:9,title:"2-к квартира в Грушевке (ребёнок в СОП)",region:"г. Минск, Московский",category:"Жилая",auctionType:"repeat",priceUSD:61500,priceBYN:"198 000 BYN",marketUSD:"$86 000 – $90 000",specs:["54 м², 8/12 эт., 2015","Качественный ремонт","Взыскание: ипотека"],legal:["Отец-одиночка (39 л.) и сын (8 л.)","Другого жилья нет","Ребёнок в СОП, готовится НПГЗ"],canRent:false,isGood:false,canFlip:false,flipCost:61500,flipRevenue:0,hasVAT:false,rentCost:61500,assetValue:0,monthlyRentNet:0,lossAmount:12000,verdictTitle:"Критическая ошибка!",verdictText:"Выселить единственного родителя с ребёнком в СОП в никуда нельзя. Опека оспорит торги."},
-{id:10,title:"1-к квартира, должник на учёте в НД (Жодино)",region:"Минская обл., Жодино",category:"Жилая",auctionType:"repeat",priceUSD:30500,priceBYN:"98 000 BYN",marketUSD:"$41 500 – $43 500",specs:["41 м², 4/9 эт., панель 2016","Ремонт от застройщика","Взыскание: потребкредит"],legal:["Прописан только должник (34 л., холост)","Учёт в наркодиспансере","Дееспособности не лишён"],canRent:false,isGood:true,canFlip:true,flipCost:35500,flipRevenue:42500,hasVAT:false,rentCost:35500,assetValue:40000,monthlyRentNet:0,lossAmount:0,verdictTitle:"Чистая победа!",verdictText:"Договор подписывает судебный исполнитель, дееспособность не ограничена — оспорить нельзя. Выселение штатно."},
-{id:11,title:"Дача в СТ под Молодечно",region:"Минская обл., Молодечно",category:"Дача",auctionType:"repeat",priceUSD:10600,priceBYN:"34 000 BYN",marketUSD:"$19 500 – $22 000",specs:["65 м², 2 уровня, печь","Свежий ремонт","Взыскание: кредиты физлица"],legal:["Прописанных нет","Участок 6 соток, коллективное садоводство"],canRent:false,isGood:false,canFlip:false,flipCost:10600,flipRevenue:0,hasVAT:false,rentCost:10600,assetValue:0,monthlyRentNet:0,lossAmount:2500,verdictTitle:"Юрлицо не может покупать дачи в СТ!",verdictText:"Кодекс о земле + Указ №155: участки для коллективного садоводства только гражданам РБ."},
-{id:12,title:"3-к квартира осуждённого должника (Борисов)",region:"Минская обл., Борисов",category:"Жилая",auctionType:"repeat",priceUSD:26800,priceBYN:"86 000 BYN",marketUSD:"$41 000 – $43 500",specs:["62 м², 3/5 эт., панель 1986","Жилое состояние","Взыскание: возмещение ущерба"],legal:["Прописан только осуждённый (5 лет колонии)","Супруги и детей нет","Ключи у матери"],canRent:false,isGood:true,canFlip:true,flipCost:31000,flipRevenue:42000,hasVAT:false,rentCost:31000,assetValue:38000,monthlyRentNet:0,lossAmount:0,verdictTitle:"Отличный профит!",verdictText:"Брони жилья за осуждёнными в ЖК РБ нет. Повестка в колонию, суд заочно выселяет за 2–3 мес."},
-{id:13,title:"1/2 доли в 2-к у Комаровки (Минск)",region:"г. Минск, Советский",category:"Доля",auctionType:"primary",priceUSD:21000,priceBYN:"68 000 BYN",marketUSD:"$78 000 – $82 000 (вся кв.)",specs:["1/2 доли в 54 м², 4/5 эт.","Комнаты раздельные","Взыскание: алименты"],legal:["Второй сособственник — сестра-пенсионерка 64 л., живёт там","От выкупа отказалась","Порядок пользования не определён"],canRent:false,isGood:false,canFlip:false,flipCost:21000,flipRevenue:0,hasVAT:false,rentCost:21000,assetValue:0,monthlyRentNet:0,lossAmount:6000,verdictTitle:"Токсичный неликвид!",verdictText:"Принудительно выкупить долю у проживающей пенсионерки нельзя (ст.255 ГК РБ). Продажа с дисконтом 50–60% = убыток."},
-{id:14,title:"2-к квартира в Малиновке (Минск)",region:"г. Минск, Московский",category:"Жилая",auctionType:"primary",priceUSD:48000,priceBYN:"155 000 BYN",marketUSD:"$66 000 – $69 000",specs:["51 м², 1/9 эт., панель 1988","Начат капремонт, нет дверей","Взыскание: ипотека"],legal:["Никто не прописан","Демонтирована ненесущая перегородка","Долг ЖКУ нет"],canRent:false,isGood:true,canFlip:true,flipCost:57500,flipRevenue:68000,hasVAT:false,rentCost:57500,assetValue:65000,monthlyRentNet:0,lossAmount:0,verdictTitle:"Грамотная работа!",verdictText:"Ипотека снимается автоматически (ст. 333 ГК РБ). Перегородку из ГКЛ легко вернуть за $300 во время ремонта."},
-{id:15,title:"Офис 120 м² в бизнес-центре (Минск)",region:"г. Минск, Центральный",category:"Коммерция",auctionType:"primary",priceUSD:80000,priceBYN:"260 000 BYN",marketUSD:"$120 000 – $130 000",specs:["120 м², 4/10 эт., БЦ класса B","Состояние shell&core (бетон)","Взыскание: банкротство собственника"],legal:["Арендаторов нет","Земля в частной собственности","Обременений нет"],canRent:true,isGood:true,canFlip:true,bestStrategy:"rent",flipCost:95000,flipRevenue:118000,hasVAT:true,rentCost:95000,assetValue:115000,monthlyRentNet:1200,lossAmount:0,verdictTitle:"Отличная коммерция!",verdictText:"НДС 20% при продаже, но аренда $1200/мес и окупаемость <7 лет. Земля в собственности — редкость для ООО."},
-{id:16,title:"2-к квартира с прописанным ребёнком (Гомель)",region:"Гомельская обл., Гомель",category:"Жилая",auctionType:"repeat",priceUSD:25000,priceBYN:"80 000 BYN",marketUSD:"$35 000 – $38 000",specs:["48 м², 4/9 эт., панель 1990","Требуется косметика","Взыскание: долги по ЖКУ"],legal:["Прописан должник, жена и ребёнок 6 лет","Жена не участвовала в приватизации","Ребёнок не в СОП, у жены есть 1/3 доли в другом жилье"],canRent:false,isGood:true,canFlip:true,flipCost:29000,flipRevenue:36000,hasVAT:false,rentCost:29000,assetValue:34000,monthlyRentNet:0,lossAmount:0,verdictTitle:"Рабочий вариант!",verdictText:"Ребёнок не в СОП, у матери есть доля — суд разрешит выселение. Приватизация жены не подтверждена."},
-{id:17,title:"1-к квартира с самовольной перепланировкой (Витебск)",region:"Витебская обл., Витебск",category:"Жилая",auctionType:"repeat",priceUSD:21000,priceBYN:"67 000 BYN",marketUSD:"$30 000 – $32 000",specs:["35 м², 7/9 эт., панель 1995","Снесена несущая стена","Взыскание: кредит"],legal:["Прописан только должник","Перепланировка не узаконена","Техпаспорт с отметкой о самовольной перепланировке"],canRent:false,isGood:false,canFlip:false,flipCost:21000,flipRevenue:0,hasVAT:false,rentCost:21000,assetValue:0,monthlyRentNet:0,lossAmount:4000,verdictTitle:"Опасный объект!",verdictText:"Снос несущей стены — угроза жизни. Узаконить невозможно, суд обяжет восстановить за свой счёт."},
-{id:18,title:"Гараж-бокс на 2 машины (Минск)",region:"г. Минск, Октябрьский",category:"Гаражи",auctionType:"repeat",priceUSD:12000,priceBYN:"39 000 BYN",marketUSD:"$18 000 – $20 000",specs:["36 м², капитальный, свет, погреб","Сухой, в хорошем состоянии","Взыскание: налоги"],legal:["Прописанных нет","Земля под гаражом в аренде у кооператива","Членские взносы уплачены"],canRent:true,isGood:true,canFlip:true,flipCost:14000,flipRevenue:18500,hasVAT:true,rentCost:14000,assetValue:18000,monthlyRentNet:80,lossAmount:0,verdictTitle:"Хороший вариант!",verdictText:"Быстрый флип с прибылью ~$3-4k после налогов. Можно и сдавать за $80/мес. Земля в аренде — норма."},
-{id:19,title:"Дом-памятник архитектуры XIX века (Гродно)",region:"Гродненская обл., Гродно",category:"Загород",auctionType:"primary",priceUSD:55000,priceBYN:"178 000 BYN",marketUSD:"$90 000 – $100 000",specs:["180 м², 2 этажа, кирпич 1890 г.","Требуется реставрация","Взыскание: долги собственника"],legal:["Включён в Госсписок историко-культурных ценностей","Запрещено менять фасад без согласования","Земля в собственности"],canRent:false,isGood:false,canFlip:false,flipCost:55000,flipRevenue:0,hasVAT:false,rentCost:55000,assetValue:0,monthlyRentNet:0,lossAmount:15000,verdictTitle:"Бюрократический ад!",verdictText:"Реставрация памятника требует лицензии Минкульта и огромных затрат. Продать быстро нельзя."},
-{id:20,title:"2-к квартира в зоне сноса (Минск)",region:"г. Минск, Партизанский",category:"Жилая",auctionType:"repeat",priceUSD:30000,priceBYN:"97 000 BYN",marketUSD:"$40 000 (но под снос)",specs:["44 м², 2/5 эт., хрущёвка 1965","Удовлетворительное состояние","Взыскание: долг по расписке"],legal:["Прописан должник","Дом включён в программу реновации на 2026–2027 гг.","Снос с компенсацией"],canRent:false,isGood:false,canFlip:false,flipCost:30000,flipRevenue:0,hasVAT:false,rentCost:30000,assetValue:0,monthlyRentNet:0,lossAmount:5000,verdictTitle:"Деньги в заморозке!",verdictText:"Покупать под снос за рыночную цену — ждать компенсации 1-2 года без возможности продать. Убыток из-за инфляции."},
-{id:21,title:"Земельный участок 15 соток под ИЖС (Минский р-н)",region:"Минская обл., Минский р-н",category:"Земля",auctionType:"primary",priceUSD:22000,priceBYN:"71 000 BYN",marketUSD:"$35 000 – $38 000",specs:["15 соток, ровный, сухой","Электричество по границе","Взыскание: долги физлица"],legal:["Прописанных нет","Земля в частной собственности, целевое: ИЖС","Обременений нет"],canRent:false,isGood:true,canFlip:true,flipCost:24000,flipRevenue:36000,hasVAT:true,rentCost:24000,assetValue:35000,monthlyRentNet:0,lossAmount:0,verdictTitle:"Отличный вариант!",verdictText:"ООО может владеть землёй ИЖС в частной собственности. Быстрый флип с прибылью ~$8k после НДС и налога на прибыль."},
-{id:22,title:"1/3 доли в 3-к квартире (Брест)",region:"Брестская обл., Брест",category:"Доля",auctionType:"repeat",priceUSD:15000,priceBYN:"48 000 BYN",marketUSD:"$60 000 (вся кв.)",specs:["1/3 доли в 65 м²","Комната 12 м² изолированная","Взыскание: алименты"],legal:["Второй сособственник — мать должника 70 лет","Третий — брат 45 лет","От выкупа отказались"],canRent:false,isGood:false,canFlip:false,flipCost:15000,flipRevenue:0,hasVAT:false,rentCost:15000,assetValue:0,monthlyRentNet:0,lossAmount:4000,verdictTitle:"Токсичная доля!",verdictText:"Продажа 1/3 доли посторонним лицам возможна только с дисконтом 50-70%. Сособственники живут там, выселить нельзя."},
-{id:23,title:"Арендный бизнес-центр (Гомель)",region:"Гомельская обл., Гомель",category:"Коммерция",auctionType:"primary",priceUSD:120000,priceBYN:"388 000 BYN",marketUSD:"$200 000 – $220 000",specs:["450 м², 2 этажа, отдельное здание","Долгосрочные арендаторы","Взыскание: банкротство"],legal:["Арендаторы с договорами до 2028 г.","Земля в аренде (49 лет)","Обременений нет"],canRent:true,isGood:true,canFlip:true,bestStrategy:"rent",flipCost:140000,flipRevenue:180000,hasVAT:true,rentCost:140000,assetValue:180000,monthlyRentNet:2200,lossAmount:0,verdictTitle:"Жемчужина портфеля!",verdictText:"Стабильный арендный поток $2200/мес с действующими арендаторами. Высокий порог входа, но максимальная отдача."},
-{id:24,title:"Квартира с арестом имущества (Могилёв)",region:"Могилёвская обл., Могилёв",category:"Жилая",auctionType:"repeat",priceUSD:19000,priceBYN:"61 000 BYN",marketUSD:"$30 000 – $32 000",specs:["40 м², 5/9 эт., панель 1990","Наложен арест","Требуется ремонт"],legal:["Прописан только должник","Арест не снят перед торгами","Долг ЖКУ 800 BYN"],canRent:false,isGood:false,canFlip:false,flipCost:19000,flipRevenue:0,hasVAT:false,rentCost:19000,assetValue:0,monthlyRentNet:0,lossAmount:3500,verdictTitle:"Призрак ареста!",verdictText:"Если арест не снят до торгов, покупатель не сможет зарегистрировать право собственности. Снимать через суд — долго и дорого."}
+// Базовые данные для генератора
+const CITIES = [
+  {name:"Минск", type:"city"}, {name:"Гомель", type:"city"}, {name:"Брест", type:"city"}, {name:"Гродно", type:"city"}, {name:"Витебск", type:"city"}, {name:"Могилёв", type:"city"},
+  {name:"Борисов", type:"town"}, {name:"Жодино", type:"town"}, {name:"Молодечно", type:"town"}, {name:"Смолевичи", type:"town"}, {name:"Полоцк", type:"town"}, {name:"Лида", type:"town"}
 ];
 
-let gameState={lots:[],currentIndex:0,cash:75000,assetsValue:0,monthlyRent:0,netProfit:0,correctCount:0,answeredCount:0,history:[],month:0,difficulty:'normal'};
-let auctionState={active:false,currentPrice:0,leader:null,lotId:null,step:0,bids:[],isPlayerTurn:true,maxMarket:0};
+const LOT_TYPES = [
+  {cat:"Жилая", title:"{rooms}-к квартира", basePrice:30000, hasVAT:false, canRent:false},
+  {cat:"Коммерция", title:"Торговое помещение {area} м²", basePrice:18000, hasVAT:true, canRent:true},
+  {cat:"Коммерция", title:"Офис {area} м²", basePrice:40000, hasVAT:true, canRent:true},
+  {cat:"Машиноместа", title:"Машиноместо", basePrice:12000, hasVAT:true, canRent:true},
+  {cat:"Загород", title:"Загородный дом {area} м²", basePrice:35000, hasVAT:false, canRent:false},
+  {cat:"Гаражи", title:"Гараж-бокс", basePrice:8000, hasVAT:true, canRent:true},
+  {cat:"Земля", title:"Земельный участок {area} соток", basePrice:15000, hasVAT:true, canRent:false}
+];
+
+const TRAPS = [
+  {id:"priv", name:"Приватизация", isGood:false, loss:8000, text:"В приватизации участвовал бывший член семьи. Пожизненное право пользования. Выселить нельзя.", legal:["Приватизация 1996 г., супруг(а) участвовал(а)","Отказ от приватизации не давал","Постоянная регистрация"]},
+  {id:"sop", name:"Ребёнок в СОП", isGood:false, loss:12000, text:"Ребёнок в социально опасном положении. Опека заблокирует выселение.", legal:["Несовершеннолетний ребёнок","Признан в СОП","Другого жилья у семьи нет"]},
+  {id:"army", name:"Срочник", isGood:false, loss:6000, text:"За солдатом-срочником сохраняется право пользования до демобилизации.", legal:["Сын 19 лет на срочной службе","Прописан в квартире","Демобилизация через 1.5 года"]},
+  {id:"rent", name:"Договор найма", isGood:false, loss:7000, text:"Смена собственника не прекращает договор найма. Ждать 2-3 года.", legal:["Договор найма на 3 года","Зарегистрирован в ЕГРНИ","Арендаторы живут и платят"]},
+  {id:"arrest", name:"Арест", isGood:false, loss:4000, text:"Арест не снят до торгов. Регистрация права невозможна.", legal:["Наложен арест ОПИ","Не снят перед торгами","Долги по ЖКУ"]},
+  {id:"pnv", name:"ПНВ (земля)", isGood:false, loss:9500, text:"Пожизненное наследуемое владение. ООО не может владеть. Выкуп по кадастру.", legal:["Земля на праве ПНВ","Только для граждан РБ","ООО — отказ БРТИ"]},
+  {id:"lph", name:"ЛПХ (земля)", isGood:false, loss:3000, text:"Участок для ЛПХ. Юрлицо не может купить.", legal:["Целевое: ЛПХ","Только для граждан РБ","Регистратор откажет"]},
+  {id:"st", name:"Дача в СТ", isGood:false, loss:2500, text:"Коллективное садоводство. ООО не может покупать.", legal:["Участок в СТ","Коллективное садоводство","ООО откажут в регистрации"]},
+  {id:"wall", name:"Несущая стена", isGood:false, loss:4000, text:"Снесена несущая стена. Узаконить невозможно, восстановление за свой счёт.", legal:["Самовольная перепланировка","Снесена несущая стена","Техпаспорт с отметкой"]},
+  {id:"monum", name:"Памятник", isGood:false, loss:15000, text:"Памятник архитектуры. Реставрация требует лицензии и огромных затрат.", legal:["Включён в Госсписок","Запрещено менять фасад","Охранные обязательства"]},
+  {id:"demol", name:"Зона сноса", isGood:false, loss:5000, text:"Дом под снос. Деньги замораживаются на 1-2 года.", legal:["Включён в программу реновации","Снос в 2026-2027","Компенсация через суд"]},
+  {id:"share", name:"Доля", isGood:false, loss:6000, text:"1/2 или 1/3 доли. Продать сложно, выселить сособственников нельзя.", legal:["Сособственник живёт в квартире","От выкупа отказывается","Дисконт 50-60% при продаже"]},
+  {id:"nd", name:"Наркодиспансер", isGood:true, loss:0, text:"Должник на учёте в НД, но дееспособности не лишён. Торги пройдут штатно.", legal:["Учёт в наркодиспансере","Дееспособности не лишён","Суд заочно выселит"]},
+  {id:"prison", name:"Осуждённый", isGood:true, loss:0, text:"Должник в колонии. Брони жилья нет. Суд заочно выселит.", legal:["Отбывает срок 5 лет","Прописан в квартире","Брони нет"]},
+  {id:"mortg", name:"Ипотека", isGood:true, loss:0, text:"Ипотека снимается автоматически (ст. 333 ГК). Восстановление перегородки за $300.", legal:["Ипотека банка","Залог прекращается","Перегородка из ГКЛ"]},
+  {id:"child_no_sop", name:"Ребёнок без СОП", isGood:true, loss:0, text:"Ребёнок не в СОП, у второго родителя есть жильё. Выселение разрешено.", legal:["Несовершеннолетний","Не в СОП","У матери есть 2-к квартира"]},
+  {id:"clean", name:"Чистое дело", isGood:true, loss:0, text:"Юридически чистый объект. Пустой, без обременений.", legal:["Зарегистрированных нет","Обременений нет","Ключи у ОПИ"]}
+];
+
+let gameState={cash:75000,assetsValue:0,monthlyRent:0,netProfit:0,correctCount:0,answeredCount:0,history:[],month:0,difficulty:'normal',currentLot:null};
 
 function shuffle(arr){let a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function fmtMoney(n){return(n<0?"-":"")+"$"+Math.abs(Math.round(n)).toLocaleString("ru-RU");}
 function saveGame(){localStorage.setItem('flipGameSave',JSON.stringify(gameState));}
-function loadGame(){const s=localStorage.getItem('flipGameSave');if(s){try{gameState=JSON.parse(s);updateDashboard();renderCurrentLot();return true;}catch(e){}}return false;}
+function loadGame(){const s=localStorage.getItem('flipGameSave');if(s){try{gameState=JSON.parse(s);updateDashboard();generateAndRenderLot();return true;}catch(e){}}return false;}
 function clearSave(){localStorage.removeItem('flipGameSave');location.reload();}
 function setDifficulty(l){gameState.difficulty=l;restartGame();closeModal('settingsModal');}
 
 function restartGame(){
-  gameState={lots:shuffle(ALL_LOTS).slice(0,12),currentIndex:0,cash:DIFFICULTY[gameState.difficulty||'normal'].startCash,assetsValue:0,monthlyRent:0,netProfit:0,correctCount:0,answeredCount:0,history:[],month:0,difficulty:gameState.difficulty||'normal'};
-  updateDashboard();renderCurrentLot();saveGame();
+  gameState={cash:DIFFICULTY[gameState.difficulty||'normal'].startCash,assetsValue:0,monthlyRent:0,netProfit:0,correctCount:0,answeredCount:0,history:[],month:0,difficulty:gameState.difficulty||'normal',currentLot:null};
+  updateDashboard();generateAndRenderLot();saveGame();
 }
 
 function updateDashboard(){
@@ -174,21 +174,150 @@ function updateDashboard(){
   document.getElementById("assetsVal").textContent=fmtMoney(gameState.assetsValue);
   document.getElementById("rentFlowVal").textContent=`Аренда: ${fmtMoney(gameState.monthlyRent)} / мес`;
   document.getElementById("profitVal").textContent=fmtMoney(gameState.netProfit);
-  document.getElementById("progressVal").textContent=`${Math.min(gameState.currentIndex+1,gameState.lots.length)} / ${gameState.lots.length}`;
+  document.getElementById("progressVal").textContent=`${gameState.answeredCount} / ∞`;
   document.getElementById("timelineVal").textContent=`Прошло: ${gameState.month} мес.`;
   document.getElementById("loanVal").textContent=`Заём: ${fmtMoney(DIFFICULTY[gameState.difficulty].startCash)}`;
   document.getElementById("histCount").textContent=gameState.history.length;
 }
 
-function renderCurrentLot(){
+// ГЕНЕРАТОР СЛУЧАЙНЫХ ЛОТОВ
+function generateRandomLot() {
+  const city = CITIES[Math.floor(Math.random() * CITIES.length)];
+  const lotType = LOT_TYPES[Math.floor(Math.random() * LOT_TYPES.length)];
+  const trap = TRAPS[Math.floor(Math.random() * TRAPS.length)];
+  
+  // Генерация характеристик
+  let rooms = "", area = "", floor = "", totalFloors = "", year = 1970 + Math.floor(Math.random() * 55);
+  if (lotType.cat === "Жилая") {
+    rooms = Math.floor(Math.random() * 4) + 1;
+    area = 30 + rooms * 15 + Math.floor(Math.random() * 10);
+    totalFloors = Math.floor(Math.random() * 12) + 5;
+    floor = Math.floor(Math.random() * totalFloors) + 1;
+  } else if (lotType.cat === "Коммерция") {
+    area = 40 + Math.floor(Math.random() * 150);
+  } else if (lotType.cat === "Загород") {
+    area = 70 + Math.floor(Math.random() * 150);
+  } else if (lotType.cat === "Земля") {
+    area = 6 + Math.floor(Math.random() * 20);
+  }
+
+  let title = lotType.title
+    .replace("{rooms}", rooms)
+    .replace("{area}", area);
+  
+  if (lotType.cat === "Жилая") title += ` в ${city.name}`;
+  else title += ` (${city.name})`;
+
+  // Цена
+  let basePrice = lotType.basePrice;
+  if (lotType.cat === "Жилая") basePrice = 15000 + rooms * 12000 + (city.type === "city" ? 10000 : 0);
+  if (lotType.cat === "Коммерция") basePrice = 15000 + area * 150;
+  if (lotType.cat === "Загород") basePrice = 10000 + area * 100;
+  if (lotType.cat === "Земля") basePrice = 5000 + area * 800;
+  if (lotType.cat === "Машиноместа") basePrice = 10000 + Math.floor(Math.random() * 5000);
+
+  basePrice = Math.round(basePrice / 100) * 100;
+  let priceUSD = basePrice + Math.floor(Math.random() * 5000) - 2500;
+  
+  // Скидка за повторные торги
+  let auctionType = Math.random() > 0.5 ? "repeat" : "primary";
+  let discount = auctionType === "repeat" ? 0.8 : 1.0;
+  priceUSD = Math.round(priceUSD * discount);
+  if(priceUSD < 5000) priceUSD = 5000;
+
+  // Рыночная цена
+  let marketMin = Math.round(priceUSD * (1.4 + Math.random() * 0.3));
+  let marketMax = Math.round(marketMin * (1.05 + Math.random() * 0.1));
+  let marketUSD = `$${marketMin.toLocaleString()} – $${marketMax.toLocaleString()}`;
+
+  // Спецификация
+  let specs = [];
+  if (lotType.cat === "Жилая") {
+    specs.push(`${area} м², ${floor}/${totalFloors} эт., панель/кирпич ${year}`);
+    specs.push(Math.random() > 0.5 ? "Требуется косметический ремонт" : "Жилое состояние, окна ПВХ");
+  } else if (lotType.cat === "Коммерция") {
+    specs.push(`${area} м², 1-й этаж, отдельный вход`);
+    specs.push(Math.random() > 0.5 ? "Требуется ремонт" : "Готово к сдаче");
+  } else if (lotType.cat === "Загород") {
+    specs.push(`${area} м², ${year} г.п., газ, вода`);
+    specs.push(Math.random() > 0.5 ? "Хорошее состояние" : "Требуется ремонт");
+  } else if (lotType.cat === "Земля") {
+    specs.push(`${area} соток, ровный, сухой`);
+    specs.push("Электричество по границе");
+  } else if (lotType.cat === "Гаражи") {
+    specs.push(`${area > 0 ? 18 : 36} м², капитальный, свет`);
+    specs.push("Сухой, в хорошем состоянии");
+  } else if (lotType.cat === "Машиноместа") {
+    specs.push("Подземный паркинг, отапливаемый");
+    specs.push("Свободно, чипы у ТС");
+  }
+  specs.push(`Взыскание: ${["кредит банка", "долги ИП", "налоги", "алименты", "возмещение ущерба"][Math.floor(Math.random()*5)]}`);
+
+  // Юридические данные (из ловушки)
+  let legal = [...trap.legal];
+  
+  // Экономика
+  let isGood = trap.isGood;
+  let lossAmount = trap.loss;
+  
+  // Если объект хороший, считаем прибыль
+  let flipCost = priceUSD;
+  let flipRevenue = Math.round(marketMin * (0.95 + Math.random() * 0.1));
+  let hasVAT = lotType.hasVAT;
+  let canRent = lotType.canRent && isGood;
+  
+  let rentCost = priceUSD;
+  let assetValue = Math.round(priceUSD * (1.2 + Math.random() * 0.3));
+  let monthlyRentNet = 0;
+  if(canRent) {
+    monthlyRentNet = Math.round(priceUSD * (0.007 + Math.random() * 0.005));
+  }
+
+  let verdictTitle = isGood ? "Отличный объект!" : "Ловушка!";
+  let verdictText = trap.text;
+
+  return {
+    id: Date.now() + Math.random(),
+    title: title,
+    region: `${city.name}${city.type === 'city' ? '' : ', обл.'}`,
+    category: lotType.cat,
+    auctionType: auctionType,
+    priceUSD: priceUSD,
+    priceBYN: `${Math.round(priceUSD * 3.2)} BYN`,
+    marketUSD: marketUSD,
+    specs: specs,
+    legal: legal,
+    canRent: canRent,
+    isGood: isGood,
+    canFlip: isGood,
+    flipCost: flipCost,
+    flipRevenue: flipRevenue,
+    hasVAT: hasVAT,
+    rentCost: rentCost,
+    assetValue: assetValue,
+    monthlyRentNet: monthlyRentNet,
+    lossAmount: lossAmount,
+    verdictTitle: verdictTitle,
+    verdictText: verdictText
+  };
+}
+
+function generateAndRenderLot(){
+  if(gameState.cash < 5000) {
+    renderBankrupt();
+    return;
+  }
+  gameState.currentLot = generateRandomLot();
+  renderCurrentLot(gameState.currentLot);
+}
+
+function renderCurrentLot(lot){
   const area=document.getElementById("gameArea");
-  if(gameState.currentIndex>=gameState.lots.length){renderSummary();return;}
-  const lot=gameState.lots[gameState.currentIndex];
   const canAfford=gameState.cash>=lot.priceUSD;
-  const step=Math.round(lot.priceUSD*ECON.bidStepRate);
+
   area.innerHTML=`<div class="lot-card">
     <div class="lot-header">
-      <div><div class="lot-tags"><span class="tag">${lot.category}</span><span class="tag region">📍 ${lot.region}</span><span class="tag ${lot.auctionType==='repeat'?'repeat':'new'}">🔨 ${lot.auctionType==='repeat'?'Повторные (-20%)':'Первичные'}</span></div><h2 class="lot-title">Лот №${gameState.currentIndex+1}: ${lot.title}</h2></div>
+      <div><div class="lot-tags"><span class="tag">${lot.category}</span><span class="tag region">📍 ${lot.region}</span><span class="tag ${lot.auctionType==='repeat'?'repeat':'new'}">🔨 ${lot.auctionType==='repeat'?'Повторные (-20%)':'Первичные'}</span></div><h2 class="lot-title">Лот №${gameState.answeredCount+1}: ${lot.title}</h2></div>
       <div class="price-box"><div class="price-main">${fmtMoney(lot.priceUSD)}</div><div class="price-byn">Начальная: ${lot.priceBYN}</div><div class="price-market">Рынок: <b>${lot.marketUSD}</b></div></div>
     </div>
     <div class="grid-details">
@@ -197,241 +326,99 @@ function renderCurrentLot(){
     </div>
     ${!canAfford?`<p style="color:var(--warning);font-size:13px;margin-bottom:8px;">⚠️ Не хватает кэша (нужно ${fmtMoney(lot.priceUSD)}).</p>`:""}
     <div class="actions" id="actionButtons">
-      <button class="btn-action btn-bid" ${!canAfford?"disabled":""} onclick="startAuction(${lot.id})">🔨 Участвовать в торгах<span>Шаг: ${fmtMoney(step)}</span></button>
-      <button class="btn-action btn-pass" onclick="makeDecision('pass')">⏭️ Пропустить лот<span>Не тратить кэш</span></button>
+      <button class="btn-action btn-flip" ${!canAfford?"disabled":""} onclick="makeDecision('flip')">🔨 Выкупить и перепродать<span>Быстрый флип с налогами</span></button>
+      ${lot.canRent?`<button class="btn-action btn-rent" ${!canAfford?"disabled":""} onclick="makeDecision('rent')">🏢 Выкупить в аренду<span>Оставить на балансе ООО</span></button>`:""}
+      <button class="btn-action btn-pass" onclick="makeDecision('pass')">⏭️ Отказаться от лота<span>Сохранить капитал</span></button>
     </div>
     <div class="verdict-box" id="verdictBox"></div>
   </div>`;
 }
 
-function startAuction(id){
-  const lot=gameState.lots.find(l=>l.id===id);
-  const step=Math.round(lot.priceUSD*ECON.bidStepRate);
-  // Парсим максимальную рыночную цену
-  let mm=lot.marketUSD.replace(/[^0-9]/g,'');
-  let maxM=parseInt(mm)||lot.priceUSD*1.5;
-  if(lot.marketUSD.includes('–')){ // если диапазон, берем верхнюю границу
-    let parts=lot.marketUSD.split('–');
-    maxM=parseInt(parts[1].replace(/[^0-9]/g,''))||maxM;
-  }
-
-  auctionState={active:true,currentPrice:lot.priceUSD,leader:"start",lotId:id,step:step,bids:[],isPlayerTurn:true,maxMarket:maxM};
-  renderAuction(lot);
-}
-
-function renderAuction(lot){
-  document.getElementById("actionButtons").style.display="none";
-  const area=document.getElementById("verdictBox");
-  area.style.display="block";area.className="verdict-box neutral";
-  area.innerHTML=`<div class="auction-box">
-    <div class="auction-price" id="auctionPrice">${fmtMoney(auctionState.currentPrice)}</div>
-    <div class="auction-leader" id="leaderText">Лидер: Начальная цена</div>
-    <div class="bot-list" id="botList"></div>
-    <div class="actions" id="auctionControls">
-      <button class="btn-action btn-bid2" id="btnBid1" onclick="playerBid(1)">+1 шаг (${fmtMoney(auctionState.step)})</button>
-      <button class="btn-action btn-bid2" id="btnBid2" onclick="playerBid(2)">+2 шага (${fmtMoney(auctionState.step*2)})</button>
-      <button class="btn-action btn-pass" id="btnPass" onclick="finishAuction('player')">Сдаться / Пас</button>
-    </div>
-    <div id="waitMsg" style="display:none; color:var(--warning); font-weight:bold; margin-top:10px;">⏳ Соперники делают ставки...</div>
-  </div>`;
-  updateBotList();
-}
-
-function updateBotList(){
-  const list=document.getElementById("botList");
-  if(!list)return;
-  list.innerHTML=BOTS.map(b=>`<div class="bot-row ${auctionState.leader===b.id?'active':''}"><span>${b.name}</span><span>${auctionState.bids.filter(x=>x.bot===b.id).length>0?'Торгуется':'Наблюдает'}</span></div>`).join("");
-}
-
-function toggleButtons(enable){
-  const b1=document.getElementById("btnBid1");
-  const b2=document.getElementById("btnBid2");
-  const bp=document.getElementById("btnPass");
-  const wm=document.getElementById("waitMsg");
-  if(b1){b1.disabled=!enable;}
-  if(b2){b2.disabled=!enable;}
-  if(bp){bp.disabled=!enable;}
-  if(wm){wm.style.display=enable?"none":"block";}
-}
-
-function playerBid(steps){
-  if(!auctionState.active||!auctionState.isPlayerTurn)return;
-  auctionState.currentPrice+=auctionState.step*steps;
-  auctionState.leader="player";
-  auctionState.isPlayerTurn=false;
-  updateBotList();
-  document.getElementById("auctionPrice").textContent=fmtMoney(auctionState.currentPrice);
-  document.getElementById("leaderText").innerHTML=`Лидер: <b>Вы</b>`;
-  toggleButtons(false);
-  
-  if(auctionState.currentPrice>=auctionState.maxMarket){
-    // Боты не будут переплачивать выше рынка
-    setTimeout(()=>finishAuction('bots'),800);
-    return;
-  }
-  
-  setTimeout(botTurn,800);
-}
-
-function botTurn(){
-  if(!auctionState.active)return;
-  const lot=gameState.lots.find(l=>l.id===auctionState.lotId);
-  const aggro=DIFFICULTY[gameState.difficulty].botAggro;
-  let highestBidder=null;
-
-  // Проходим по каждому боту, если кто-то хочет бить - бьет
-  for(let b of BOTS){
-    // Логика: бот не бьет если цена уже выше его лимита (рынок * коэфф)
-    let limit=auctionState.maxMarket * aggro;
-    if(b.style==="cautious") limit=auctionState.maxMarket * 0.85;
-    if(b.style==="random") limit=auctionState.maxMarket * (0.9+Math.random()*0.2);
-    
-    if(auctionState.currentPrice < limit && Math.random()<0.7){
-      highestBidder=b;
-      break;
-    }
-  }
-
-  if(highestBidder){
-    auctionState.currentPrice+=auctionState.step;
-    auctionState.leader=highestBidder.id;
-    auctionState.bids.push({bot:highestBidder.id,price:auctionState.currentPrice});
-    
-    updateBotList();
-    document.getElementById("auctionPrice").textContent=fmtMoney(auctionState.currentPrice);
-    document.getElementById("leaderText").innerHTML=`Лидер: <b>${highestBidder.name}</b>`;
-    
-    if(auctionState.currentPrice>=auctionState.maxMarket){
-       // цена уже выше рынка, игроку даем выбор - переплачивать или нет
-       auctionState.isPlayerTurn=true;
-       toggleButtons(true);
-    } else {
-       auctionState.isPlayerTurn=true;
-       toggleButtons(true);
-    }
-  } else {
-    // Боты сдались
-    finishAuction('bots');
-  }
-}
-
-function finishAuction(winner){
-  auctionState.active=false;
-  const lot=gameState.lots.find(l=>l.id===auctionState.lotId);
-  const area=document.getElementById("verdictBox");
-  
-  if(winner==="player" && auctionState.leader==="player"){
-    const finalPrice=auctionState.currentPrice;
-    const deposit=Math.round(lot.priceUSD*ECON.depositRate);
-    gameState.cash-=deposit;
-    area.className="verdict-box good";
-    area.innerHTML=`<div class="verdict-title">🏆 Вы выиграли торги!</div><div class="verdict-text">Финальная цена: <b>${fmtMoney(finalPrice)}</b>. Задаток (${fmtMoney(deposit)}) списан.</div><div class="actions"><button class="btn-action btn-flip" onclick="processWin(${lot.id},${finalPrice})">📝 Забрать лот<span>Оформить сделку</span></button><button class="btn-action btn-pass" onclick="cancelWin(${lot.id},${deposit})">❌ Отказаться<span>Задаток сгорит</span></button></div>`;
-  } else if(winner==="bots" || (winner==="player" && auctionState.leader!=="player")){
-    // либо боты перебили и дошли до лимита, либо игрок сдался
-    if(auctionState.leader!=="player" && auctionState.leader!=="start"){
-       area.className="verdict-box neutral";
-       area.innerHTML=`<div class="verdict-title">😔 Торги проиграны</div><div class="verdict-text">Лот ушёл конкуренту (${BOTS.find(b=>b.id===auctionState.leader)?.name||'участник'}) за <b>${fmtMoney(auctionState.currentPrice)}</b>.</div><button class="btn-next" onclick="nextLot()">Следующий лот →</button>`;
-       gameState.history.push({title:lot.title,choice:"Проиграл торги",isRight:false});
-       gameState.answeredCount++;
-    } else {
-       // Игрок пасанул, будучи лидером (нет, лидером он быть не может если пасанул, только если перебит)
-       area.className="verdict-box neutral";
-       area.innerHTML=`<div class="verdict-title">😔 Вы отказались от борьбы</div><div class="verdict-text">Лот ушёл конкуренту за <b>${fmtMoney(auctionState.currentPrice)}</b>. Вы сохранили кэш.</div><button class="btn-next" onclick="nextLot()">Следующий лот →</button>`;
-       gameState.history.push({title:lot.title,choice:"Отказ на торгах",isRight:false});
-       gameState.answeredCount++;
-    }
-  }
-  updateDashboard();saveGame();
-}
-
-function processWin(id,price){
-  const lot=gameState.lots.find(l=>l.id===id);
-  const area=document.getElementById("verdictBox");
-  if(lot.isGood){
-    gameState.correctCount++;
-    area.className="verdict-box good";
-    area.innerHTML=`<div class="verdict-title">✅ Лот ваш!</div><div class="verdict-text">${lot.verdictTitle}</div><div class="verdict-math">${lot.verdictText}<br><br>Цена покупки: ${fmtMoney(price)}</div><div class="actions"><button class="btn-action btn-flip" onclick="doAction(${lot.id},${price},'flip')">💸 Перепродать</button>${lot.canRent?`<button class="btn-action btn-rent" onclick="doAction(${lot.id},${price},'rent')">🏢 В аренду</button>`:""}</div>`;
-  } else {
-    area.className="verdict-box bad";
-    area.innerHTML=`<div class="verdict-title">❌ Ловушка!</div><div class="verdict-text">${lot.verdictTitle}</div><div class="verdict-math">${lot.verdictText}<br><br>Вы потеряли: <b>${fmtMoney(lot.lossAmount)}</b></div><button class="btn-next" onclick="applyLoss(${lot.id},${lot.lossAmount})">Принять убыток →</button>`;
-  }
-}
-
-function cancelWin(id,deposit){
-  gameState.answeredCount++;
-  gameState.history.push({title:gameState.lots.find(l=>l.id===id).title,choice:"Отказ после победы",isRight:false});
-  updateDashboard();nextLot();
-}
-
-function doAction(id,price,action){
-  const lot=gameState.lots.find(l=>l.id===id);
-  gameState.answeredCount++;
-  if(action==='flip'){
-    let netRev=lot.hasVAT?(lot.flipRevenue/1.2):lot.flipRevenue;
-    let grossProfit=netRev-price;
-    let tax20=Math.max(0,grossProfit*ECON.incomeTax);
-    let netGain=grossProfit-tax20;
-    gameState.cash+=netGain;gameState.netProfit+=netGain;
-    gameState.history.push({title:lot.title,choice:"Перепродажа",isRight:true});
-    const area=document.getElementById("verdictBox");
-    area.className="verdict-box good";
-    area.innerHTML=`<div class="verdict-title">💰 Перепродано!</div><div class="verdict-math">Выручка: ${fmtMoney(lot.flipRevenue)}<br>Затраты: ${fmtMoney(price)}<br>Налог 20%: ${fmtMoney(tax20)}<br><b>Чистая прибыль: +${fmtMoney(netGain)}</b></div><button class="btn-next" onclick="nextLot()">Далее →</button>`;
-  } else {
-    gameState.cash-=lot.rentCost;gameState.assetsValue+=lot.assetValue;gameState.monthlyRent+=lot.monthlyRentNet;
-    gameState.history.push({title:lot.title,choice:"В аренду",isRight:true});
-    const area=document.getElementById("verdictBox");
-    area.className="verdict-box good";
-    area.innerHTML=`<div class="verdict-title">🏢 Куплено в аренду!</div><div class="verdict-math">Вложено: ${fmtMoney(price)}<br>Актив на балансе: ${fmtMoney(lot.assetValue)}<br>Аренда: +${fmtMoney(lot.monthlyRentNet)}/мес</div><button class="btn-next" onclick="nextLot()">Далее →</button>`;
-  }
-  updateDashboard();saveGame();
-}
-
-function applyLoss(id,loss){
-  gameState.answeredCount++;
-  gameState.cash-=loss;gameState.netProfit-=loss;
-  gameState.history.push({title:gameState.lots.find(l=>l.id===id).title,choice:"Попал в ловушку",isRight:false});
-  updateDashboard();saveGame();nextLot();
-}
-
 function makeDecision(choice){
-  const lot=gameState.lots[gameState.currentIndex];
+  const lot = gameState.currentLot;
+  const btns = document.querySelectorAll("#actionButtons button");
+  btns.forEach(b => b.disabled = true);
+
   gameState.answeredCount++;
-  if(choice==='pass'){
-    if(!lot.isGood){gameState.correctCount++;gameState.history.push({title:lot.title,choice:"Отказ",isRight:true});}
-    else{gameState.history.push({title:lot.title,choice:"Упущенная выгода",isRight:false});}
+  let isRight = false;
+  let mathHtml = "";
+  let statusClass = "neutral";
+  let resultBadge = "";
+
+  if(choice === "pass"){
+    if(!lot.isGood){
+      isRight = true; gameState.correctCount++; statusClass = "good"; resultBadge = "✅ Верный отказ! Вы обошли ловушку.";
+      mathHtml = `Вы сэкономили средства ООО и избежали убытка в размере <b>${fmtMoney(lot.lossAmount)}</b>.`;
+    } else {
+      isRight = false; statusClass = "neutral"; resultBadge = "⚠️ Упущенная выгода: лот был рабочим!";
+      mathHtml = `Вы сохранили кэш, но упустили прибыль, которую этот объект мог принести.`;
+    }
+  } else if(choice === "flip"){
+    if(lot.isGood){
+      isRight = true; gameState.correctCount++; statusClass = "good"; resultBadge = "✅ Удачная покупка и перепродажа!";
+      let netRev = lot.hasVAT ? (lot.flipRevenue / 1.2) : lot.flipRevenue;
+      let grossProfit = netRev - lot.flipCost;
+      let tax20 = Math.max(0, grossProfit * ECON.incomeTax);
+      let netGain = grossProfit - tax20;
+      gameState.cash += netGain;
+      gameState.netProfit += netGain;
+      mathHtml = `<b>Расчёт сделки ООО:</b><br>• Выручка: ${fmtMoney(lot.flipRevenue)} ${lot.hasVAT ? "(в т.ч. НДС 20% = " + fmtMoney(lot.flipRevenue - netRev) + ")" : "(без НДС ст.118 НК РБ)"}<br>• Затраты: −${fmtMoney(lot.flipCost)}<br>• Налог на прибыль 20%: −${fmtMoney(tax20)}<br>• <b>Чистая прибыль: +${fmtMoney(netGain)}</b>`;
+    } else {
+      isRight = false; statusClass = "bad"; resultBadge = "❌ Ошибка! Вы попали в юридическую ловушку.";
+      gameState.cash -= lot.lossAmount;
+      gameState.netProfit -= lot.lossAmount;
+      mathHtml = `<b>Финансовый итог:</b> из-за судов, штрафов или вынужденной продажи убыток ООО составил <b>−${fmtMoney(lot.lossAmount)}</b>.`;
+    }
+  } else if(choice === "rent"){
+    if(lot.isGood){
+      isRight = true; gameState.correctCount++; statusClass = "good"; resultBadge = "🌟 Идеальная стратегия! Арендный актив в портфеле.";
+      gameState.cash -= lot.rentCost;
+      gameState.assetsValue += lot.assetValue;
+      gameState.monthlyRent += lot.monthlyRentNet;
+      const initialRentIncome = lot.monthlyRentNet * 3;
+      gameState.cash += initialRentIncome;
+      gameState.netProfit += initialRentIncome;
+      mathHtml = `<b>Расчёт арендного актива:</b><br>• Вложено: −${fmtMoney(lot.rentCost)}<br>• Актив на балансе: <b>${fmtMoney(lot.assetValue)}</b><br>• Аренда: <b>+${fmtMoney(lot.monthlyRentNet)}/мес</b> (за 3 мес. получено +${fmtMoney(initialRentIncome)})`;
+    } else {
+      isRight = false; statusClass = "bad"; resultBadge = "❌ Ошибка! Проблемный объект.";
+      gameState.cash -= lot.lossAmount;
+      gameState.netProfit -= lot.lossAmount;
+      mathHtml = `<b>Финансовый итог:</b> убыток ООО составил <b>−${fmtMoney(lot.lossAmount)}</b>.`;
+    }
   }
-  const area=document.getElementById("verdictBox");
-  area.className=lot.isGood?"verdict-box neutral":"verdict-box good";
-  area.style.display="block";
-  area.innerHTML=`<div class="verdict-title">${lot.isGood?"⚠️ Упущенная выгода":"✅ Верный отказ!"}</div><div class="verdict-text">${lot.verdictTitle}</div><div class="verdict-math">${lot.verdictText}</div><button class="btn-next" onclick="nextLot()">Следующий лот →</button>`;
-  document.querySelectorAll("#actionButtons button").forEach(b=>b.disabled=true);
-  updateDashboard();saveGame();
+
+  gameState.history.push({title:lot.title, choice:choice==="flip"?"Перепродажа":choice==="rent"?"Аренда":"Отказ", isRight, badge:resultBadge});
+  updateDashboard();
+  if(document.getElementById('historyModal').style.display === 'flex') renderHistoryModal();
+
+  const vBox = document.getElementById("verdictBox");
+  vBox.className = `verdict-box ${statusClass}`;
+  vBox.style.display = "block";
+  vBox.innerHTML = `<div class="verdict-title">${resultBadge} — ${lot.verdictTitle}</div><div class="verdict-text">${lot.verdictText}</div><div class="verdict-math">${mathHtml}</div><button class="btn-next" onclick="nextLot()">Следующий лот →</button>`;
+  saveGame();
 }
 
 function nextLot(){
-  gameState.currentIndex++;gameState.month+=2;
-  if(gameState.assetsValue>0){
-    let upkeep=gameState.assetsValue*ECON.monthlyUpkeep*DIFFICULTY[gameState.difficulty].upkeepMul*2;
-    gameState.cash-=upkeep;gameState.cash+=gameState.monthlyRent*2;gameState.netProfit+=gameState.monthlyRent*2-upkeep;
+  gameState.month += 2;
+  if(gameState.assetsValue > 0){
+    let upkeep = gameState.assetsValue * ECON.monthlyUpkeep * DIFFICULTY[gameState.difficulty].upkeepMul * 2;
+    gameState.cash -= upkeep;
+    gameState.cash += gameState.monthlyRent * 2;
+    gameState.netProfit += gameState.monthlyRent * 2 - upkeep;
   }
-  updateDashboard();renderCurrentLot();saveGame();
+  updateDashboard();
+  generateAndRenderLot();
+  saveGame();
 }
 
-function renderSummary(){
-  const totalCapital=gameState.cash+gameState.assetsValue;
-  const roi=Math.round(((totalCapital-DIFFICULTY[gameState.difficulty].startCash)/DIFFICULTY[gameState.difficulty].startCash)*100);
-  const acc=gameState.answeredCount===0?100:Math.round((gameState.correctCount/gameState.answeredCount)*100);
-  let rank="Начинающий участник торгов";
-  if(acc>=80&&totalCapital>90000)rank="Акула e-auction.by / Топ-юрист РБ";
-  else if(acc>=60&&totalCapital>80000)rank="Опытный директор флипперского ООО";
-  else if(totalCapital<DIFFICULTY[gameState.difficulty].startCash)rank="Нужна практика с ЖК и Земельным кодексом";
-  document.getElementById("gameArea").innerHTML=`<div class="lot-card summary-screen"><div class="rank-badge">🏆 Ранг: ${rank}</div><h2>Партия завершена!</h2><div class="dashboard" style="text-align:left;margin-top:20px;"><div class="stat-card"><div class="stat-label">Капитал</div><div class="stat-value val-green">${fmtMoney(totalCapital)}</div><div class="stat-sub">ROI: ${roi>=0?'+':''}${roi}%</div></div><div class="stat-card"><div class="stat-label">Точность</div><div class="stat-value val-warn">${acc}%</div><div class="stat-sub">${gameState.correctCount} из ${gameState.answeredCount}</div></div><div class="stat-card"><div class="stat-label">Аренда</div><div class="stat-value val-purple">${fmtMoney(gameState.monthlyRent)}/мес</div></div></div><div style="margin-top:20px"><button class="btn-next" onclick="restartGame()">🔄 Новая игра</button></div></div>`;
+function renderBankrupt(){
+  document.getElementById("gameArea").innerHTML = `<div class="lot-card bankrupt-screen"><h2>💸 Банкротство!</h2><p>У ООО закончились свободные деньги для покупки лотов. Игра окончена.</p><div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;"><button class="btn-next" onclick="restartGame()">🔄 Начать заново</button><button class="btn-sm" onclick="openModal('historyModal')">📋 Посмотреть историю</button></div></div>`;
 }
 
 function renderHistoryModal(){
-  const list=document.getElementById("historyList");
-  if(gameState.history.length===0)return;
-  list.innerHTML=gameState.history.map((item,idx)=>`<div class="history-item"><div><b>${idx+1}. ${item.title}</b><br><span style="color:var(--muted)">${item.choice}</span></div><div style="color:${item.isRight?'var(--success)':'var(--danger)'};font-weight:600">${item.isRight?'Верно':'Промах'}</div></div>`).join("");
+  const list = document.getElementById("historyList");
+  if(gameState.history.length === 0) return;
+  list.innerHTML = gameState.history.map((item, idx) => `<div class="history-item"><div><b>${idx+1}. ${item.title}</b><br><span style="color:var(--muted)">${item.choice}</span></div><div style="color:${item.isRight?'var(--success)':'var(--danger)'};font-weight:600">${item.isRight?'Верно':'Промах'}</div></div>`).join("");
 }
 
 function openModal(id){document.getElementById(id).style.display="flex";if(id==='historyModal')renderHistoryModal();}
