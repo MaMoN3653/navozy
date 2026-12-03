@@ -1,189 +1,394 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>e-Auction Simulator BY | Бесконечный симулятор перекупа РБ</title>
-    <style>
-        :root {
-            --bg-main: #0f172a;
-            --bg-card: #1e293b;
-            --bg-card-hover: #273549;
-            --accent: #3b82f6;
-            --accent-hover: #2563eb;
-            --green: #10b981;
-            --red: #ef4444;
-            --yellow: #f59e0b;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --border: #334155;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>e-Auction Simulator BY — Флиппинг за ООО</title>
+<style>
+:root{
+  --bg:#0b1220; --surface:#151f33; --surface2:#1c2942;
+  --border:#2a3a57; --text:#eef3fb; --muted:#8fa3c2;
+  --primary:#3b82f6; --primary-hover:#2563eb;
+  --success:#10b981; --success-bg:rgba(16,185,129,.12);
+  --danger:#ef4444; --danger-bg:rgba(239,68,68,.12);
+  --warning:#f59e0b; --warning-bg:rgba(245,158,11,.12);
+  --purple:#8b5cf6; --purple-bg:rgba(139,92,246,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.5;min-height:100vh;padding:14px}
+.container{max-width:1000px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;
+  gap:12px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);
+  border-radius:14px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-badge{background:var(--primary);color:#fff;font-weight:800;padding:6px 10px;
+  border-radius:8px;font-size:13px;letter-spacing:.5px}
+.brand h1{font-size:17px;font-weight:700}
+.brand p{font-size:12px;color:var(--muted)}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+.btn-sm{background:var(--bg);color:var(--text);border:1px solid var(--border);
+  padding:7px 12px;border-radius:8px;font-size:13px;cursor:pointer;transition:.15s}
+.btn-sm:hover{border-color:var(--primary);color:var(--primary)}
+.dashboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+  gap:10px;margin-bottom:14px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:12px 14px}
+.stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.4px;margin-bottom:4px}
+.stat-value{font-size:20px;font-weight:800}
+.stat-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.val-green{color:var(--success)}.val-blue{color:var(--primary)}
+.val-purple{color:var(--purple)}.val-warn{color:var(--warning)}
+.val-red{color:var(--danger)}
 
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.5; padding: 16px; }
-        .container { max-width: 1200px; margin: 0 auto; }
+.lot-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:22px;margin-bottom:14px;box-shadow:0 10px 25px rgba(0,0,0,.25)}
+.lot-header{display:flex;flex-wrap:wrap;justify-content:space-between;
+  align-items:flex-start;gap:12px;border-bottom:1px solid var(--border);
+  padding-bottom:14px;margin-bottom:16px}
+.lot-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tag{font-size:11px;font-weight:600;padding:4px 9px;border-radius:6px;
+  background:rgba(59,130,246,.15);color:#60a5fa}
+.tag.region{background:rgba(148,163,184,.15);color:#cbd5e1}
+.tag.repeat{background:var(--warning-bg);color:var(--warning)}
+.tag.new{background:var(--success-bg);color:var(--success)}
+.lot-title{font-size:20px;font-weight:700}
+.price-box{background:var(--bg);border:1px solid var(--border);padding:10px 14px;
+  border-radius:12px;text-align:right;min-width:200px}
+.price-main{font-size:20px;font-weight:800;color:var(--success)}
+.price-byn{font-size:12px;color:var(--muted)}
+.price-market{font-size:11px;color:#cbd5e1;margin-top:4px;padding-top:4px;
+  border-top:1px dashed var(--border)}
+.grid-details{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+@media(max-width:720px){.grid-details{grid-template-columns:1fr}
+  .price-box{text-align:left;width:100%}}
+.detail-block{background:rgba(11,18,32,.55);border:1px solid var(--border);
+  border-radius:12px;padding:14px}
+.detail-block h3{font-size:13px;text-transform:uppercase;letter-spacing:.5px;
+  color:var(--muted);margin-bottom:8px}
+.detail-list{list-style:none;font-size:14px}
+.detail-list li{margin-bottom:7px;padding-left:14px;position:relative}
+.detail-list li::before{content:"•";position:absolute;left:0;color:var(--primary);font-weight:bold}
 
-        /* Header */
-        header {
-            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-            background: var(--bg-card); padding: 16px 24px; border-radius: 12px;
-            border: 1px solid var(--border); margin-bottom: 20px; gap: 15px;
-        }
-        .brand-badge { background: var(--accent); color: white; font-weight: 800; padding: 4px 10px; border-radius: 6px; font-size: 0.85rem; display: inline-block; margin-bottom: 4px; }
-        h1 { font-size: 1.4rem; font-weight: 700; }
-        .subtitle { color: var(--text-muted); font-size: 0.85rem; }
-        .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.btn-action{flex:1;min-width:170px;padding:13px 16px;border:none;border-radius:10px;
+  font-size:14px;font-weight:700;cursor:pointer;transition:.1s;
+  display:flex;flex-direction:column;align-items:center;gap:3px}
+.btn-action:hover:not(:disabled){transform:translateY(-1px);opacity:.95}
+.btn-action:disabled{opacity:.4;cursor:not-allowed}
+.btn-action span{font-size:11px;font-weight:400;opacity:.85}
+.btn-flip{background:var(--success);color:#064e3b}
+.btn-rent{background:var(--purple);color:#fff}
+.btn-pass{background:#334155;color:#f8fafc}
+.btn-bid{background:var(--primary);color:#fff}
+.btn-bid2{background:var(--primary-hover);color:#fff}
 
-        button {
-            background: var(--bg-card-hover); color: var(--text-main); border: 1px solid var(--border);
-            padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem;
-            transition: all 0.2s;
-        }
-        button:hover:not(:disabled) { background: #334155; }
-        button:disabled { opacity: 0.5; cursor: not-allowed; }
-        .btn-primary { background: var(--accent); border-color: var(--accent); color: white; }
-        .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
-        .btn-green { background: var(--green); border-color: var(--green); color: #052e16; }
-        .btn-green:hover:not(:disabled) { background: #059669; color: white; }
-        .btn-red { background: var(--red); border-color: var(--red); color: white; }
-        .btn-yellow { background: var(--yellow); border-color: var(--yellow); color: #451a03; }
+.verdict-box{margin-top:18px;padding:18px;border-radius:12px;border:1px solid var(--border);
+  display:none;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.verdict-box.good{background:var(--success-bg);border-color:var(--success)}
+.verdict-box.bad{background:var(--danger-bg);border-color:var(--danger)}
+.verdict-box.neutral{background:rgba(59,130,246,.1);border-color:var(--primary)}
+.verdict-title{font-size:17px;font-weight:800;margin-bottom:6px}
+.verdict-text{font-size:14px;margin-bottom:12px}
+.verdict-math{background:rgba(11,18,32,.7);padding:11px 13px;border-radius:8px;
+  font-size:13px;margin-bottom:12px;border-left:3px solid var(--primary)}
+.btn-next{background:var(--primary);color:#fff;border:none;padding:11px 22px;
+  border-radius:10px;font-size:14px;font-weight:700;cursor:pointer}
+.btn-next:hover{background:var(--primary-hover)}
 
-        /* Dashboard Metrics */
-        .metrics-grid {
-            display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-            gap: 14px; margin-bottom: 20px;
-        }
-        .metric-card {
-            background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
-        }
-        .metric-title { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 4px; }
-        .metric-value { font-size: 1.5rem; font-weight: 800; color: var(--text-main); }
-        .metric-sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
-        .text-green { color: var(--green); }
-        .text-red { color: var(--red); }
-        .text-yellow { color: var(--yellow); }
+.auction-box{background:rgba(11,18,32,.6);border:1px solid var(--primary);
+  border-radius:12px;padding:16px;margin-top:14px}
+.auction-round{font-size:12px;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.5px;margin-bottom:8px}
+.auction-price{font-size:26px;font-weight:800;color:var(--warning);margin-bottom:4px}
+.auction-leader{font-size:13px;color:#cbd5e1;margin-bottom:12px}
+.bot-list{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.bot-row{display:flex;justify-content:space-between;font-size:13px;
+  padding:6px 10px;background:rgba(255,255,255,.03);border-radius:6px}
+.bot-row.active{border:1px solid var(--warning);background:var(--warning-bg)}
 
-        /* Main Grid */
-        .main-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
-        @media (max-width: 900px) { .main-layout { grid-template-columns: 1fr; } }
-
-        .panel {
-            background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 20px;
-            margin-bottom: 20px;
-        }
-        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
-        .panel-title { font-size: 1.1rem; font-weight: 700; }
-
-        /* Lot Card */
-        .platform-tag { display: inline-block; background: #334155; padding: 3px 10px; border-radius: 20px; font-size: 0.8rem; color: #38bdf8; font-weight: 600; margin-bottom: 8px; }
-        .lot-title { font-size: 1.3rem; font-weight: 700; margin-bottom: 8px; }
-        .lot-specs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; background: #0f172a; padding: 12px; border-radius: 8px; margin: 12px 0; font-size: 0.9rem; }
-        .doc-box { background: rgba(59, 130, 246, 0.1); border-left: 4px solid var(--accent); padding: 12px; border-radius: 6px; margin: 12px 0; font-size: 0.92rem; }
-        .doc-warning { background: rgba(245, 158, 11, 0.1); border-left-color: var(--yellow); }
-
-        /* Auction Live Room */
-        .auction-room {
-            background: #0b1120; border: 2px solid var(--accent); border-radius: 12px; padding: 20px; text-align: center;
-        }
-        .timer-bar-bg { width: 100%; height: 10px; background: #1e293b; border-radius: 5px; overflow: hidden; margin: 12px 0; }
-        .timer-bar-fill { height: 100%; background: var(--green); width: 100%; transition: width 0.2s linear, background 0.3s; }
-        .current-bid { font-size: 2.2rem; font-weight: 900; color: var(--green); margin: 10px 0; }
-        .bid-leader { font-size: 0.95rem; margin-bottom: 16px; }
-        .auction-feed {
-            max-height: 140px; overflow-y: auto; background: #0f172a; border: 1px solid var(--border);
-            border-radius: 8px; padding: 10px; text-align: left; font-size: 0.85rem; margin-top: 15px;
-        }
-        .feed-item { padding: 4px 0; border-bottom: 1px solid #1e293b; }
-
-        /* Portfolio Items */
-        .asset-item {
-            background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px;
-        }
-        .asset-header { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 6px; }
-        .asset-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-
-        /* Modals */
-        .modal-overlay {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75);
-            display: none; justify-content: center; align-items: center; z-index: 1000; padding: 16px;
-        }
-        .modal-content {
-            background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
-            max-width: 750px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 24px;
-        }
-        .modal-content h2 { margin-bottom: 14px; font-size: 1.3rem; }
-        .modal-content h3 { margin: 14px 0 6px; color: #38bdf8; font-size: 1.05rem; }
-        .modal-content ul { padding-left: 20px; margin-bottom: 10px; font-size: 0.92rem; color: #e2e8f0; }
-        .modal-content li { margin-bottom: 6px; }
-
-        .toast {
-            position: fixed; bottom: 20px; right: 20px; background: #1e293b; border-left: 4px solid var(--green);
-            padding: 14px 20px; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-            z-index: 2000; font-weight: 600; max-width: 380px; display: none;
-        }
-    </style>
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;
+  align-items:center;justify-content:center;padding:14px;z-index:100}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  max-width:720px;width:100%;max-height:85vh;overflow-y:auto;padding:22px}
+.modal h2{margin-bottom:10px;font-size:19px}
+.modal h3{margin:12px 0 6px;font-size:14px;color:#60a5fa}
+.modal p,.modal li{font-size:13.5px;color:#cbd5e1;margin-bottom:6px}
+.modal ul{padding-left:18px}
+.history-item{padding:9px 11px;border-bottom:1px solid var(--border);font-size:13px;
+  display:flex;justify-content:space-between;gap:10px}
+.summary-screen{text-align:center;padding:16px 8px}
+.summary-screen h2{font-size:24px;margin-bottom:8px}
+.rank-badge{display:inline-block;background:var(--warning-bg);color:var(--warning);
+  border:1px solid var(--warning);padding:6px 14px;border-radius:999px;
+  font-weight:800;margin-bottom:16px;font-size:14px}
+.achv{display:inline-block;background:var(--purple-bg);color:var(--purple);
+  border:1px solid var(--purple);padding:5px 12px;border-radius:999px;
+  font-size:12px;margin:3px}
+.timeline{font-size:12px;color:var(--muted);margin-top:4px}
+</style>
 </head>
 <body>
-
 <div class="container">
-    <!-- HEADER -->
-    <header>
-        <div>
-            <div class="brand-badge">e-AUCTION BY • LIVE</div>
-            <h1>Симулятор перекупа недвижимости РБ</h1>
-            <div class="subtitle">Бесконечный режим • ООО (ОСН: налог на прибыль 20%) • Реальные площадки РБ</div>
-        </div>
-        <div class="header-actions">
-            <button onclick="openModal('lawsModal')">📚 Шпаргалка по законам РБ</button>
-            <button onclick="openModal('journalModal')">📋 Журнал сделок (<span id="journalCount">0</span>)</button>
-            <button onclick="repayLoan()" id="btnRepayLoan">💸 Вернуть заём ($5 000)</button>
-            <button onclick="resetGame()">🔄 Новая игра</button>
-        </div>
-    </header>
-
-    <!-- METRICS -->
-    <div class="metrics-grid">
-        <div class="metric-card">
-            <div class="metric-title">Свободный кэш ООО</div>
-            <div class="metric-value text-green" id="cashDisplay">$75 000</div>
-            <div class="metric-sub" id="loanDisplay">Долг учредителю: $75 000</div>
-        </div>
-        <div class="metric-card">
-            <div class="metric-title">Арендные активы</div>
-            <div class="metric-value" id="assetsValueDisplay">$0</div>
-            <div class="metric-sub text-green" id="passiveIncomeDisplay">Пассивный доход: $0 / мес</div>
-        </div>
-        <div class="metric-card">
-            <div class="metric-title">Чистая прибыль ООО</div>
-            <div class="metric-value" id="netProfitDisplay">$0</div>
-            <div class="metric-sub">После налогов РБ и расходов</div>
-        </div>
-        <div class="metric-card">
-            <div class="metric-title">Время и Репутация</div>
-            <div class="metric-value" id="monthDisplay">Месяц 1</div>
-            <div class="metric-sub" id="rankDisplay">Статус: Начинающий флиппер</div>
-        </div>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">e-AUCTION BY</div>
+      <div>
+        <h1>Симулятор флиппинга за ООО · РБ</h1>
+        <p id="modeLabel">ОСН · налог на прибыль 20% · НДС 20% для коммерции</p>
+      </div>
     </div>
+    <div class="controls">
+      <button class="btn-sm" onclick="openModal('rulesModal')">📚 Законы РБ</button>
+      <button class="btn-sm" onclick="openModal('historyModal')">📋 Журнал (<span id="histCount">0</span>)</button>
+      <button class="btn-sm" onclick="openModal('settingsModal')">⚙️ Настройки</button>
+      <button class="btn-sm" onclick="restartGame()">🔄 Заново</button>
+    </div>
+  </header>
 
-    <!-- MAIN CONTENT -->
-    <div class="main-layout">
-        <!-- LEFT COLUMN: AUCTION & LOTS -->
-        <div>
-            <div class="panel" id="lotPanel">
-                <div class="panel-header">
-                    <div class="panel-title">🏛️ Актуальный лот на площадке</div>
-                    <button onclick="skipLot()" id="btnSkipLot">⏭️ Пропустить лот (+1 нед.)</button>
-                </div>
+  <div class="dashboard">
+    <div class="stat-card">
+      <div class="stat-label">Кэш ООО</div>
+      <div class="stat-value val-green" id="cashVal">$75 000</div>
+      <div class="stat-sub" id="loanVal">Заём учредителя: $75 000</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Активы (баланс)</div>
+      <div class="stat-value val-purple" id="assetsVal">$0</div>
+      <div class="stat-sub" id="rentFlowVal">Аренда: $0 / мес</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Чистая прибыль</div>
+      <div class="stat-value val-blue" id="profitVal">$0</div>
+      <div class="stat-sub">После всех налогов</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Месяц / Лоты</div>
+      <div class="stat-value val-warn" id="progressVal">0 / 12</div>
+      <div class="stat-sub timeline" id="timelineVal">Прошло: 0 мес.</div>
+    </div>
+  </div>
 
-                <div id="lotView">
-                    <!-- Dynamic Lot Content -->
-                </div>
-            </div>
+  <div id="gameArea"></div>
+</div>
 
-            <!-- PORTFOLIO / ACTIVE OBJECTS -->
-            <div class="panel">
-                <div class="panel-header">
-                    <div class="panel-title">🏢 Объекты в собственности ООО (<span id="portfolioCount">0</span>)</div>
-                    <div class="subtitle">Расходы ООО на офис/бухгалтера: -$600/мес</div>
-                </div>
-                <div id="portfolioList">
+<!-- Законы -->
+<div class="modal-overlay" id="rulesModal" onclick="if(event.target===this)closeModal('rulesModal')">
+  <div class="modal">
+    <h2>⚖️ Памятка директора флипперского ООО в РБ</h2>
+    <h3>1. Выселение жильцов (ст. 89 ЖК РБ)</h3>
+    <ul>
+      <li><b>Обычный должник и семья:</b> выселяются через суд без предоставления другого жилья.</li>
+      <li><b>Приватизация:</b> члены семьи, участвовавшие в приватизации или давшие нотариальный отказ, сохраняют <b>пожизненное право пользования</b>. Выселить нельзя!</li>
+      <li><b>Дети в СОП / НПГЗ:</b> если ребёнок в СОП и другого жилья нет — суд заблокирует выселение.</li>
+      <li><b>Договор найма (ст. 55 ЖК РБ):</b> смена собственника не прекращает найм.</li>
+      <li><b>Срочная служба (ст. 61 ЖК РБ):</b> право пользования сохраняется до демобилизации.</li>
+    </ul>
+    <h3>2. Земельный кодекс РБ для ООО</h3>
+    <ul>
+      <li><b>НЕЛЬЗЯ ООО:</b> ПНВ, ЛПХ, коллективное садоводство (СТ).</li>
+      <li><b>МОЖНО ООО:</b> частная собственность под ИЖС, коммерческие/промышленные земли, доли общего пользования МКД.</li>
+    </ul>
+    <h3>3. Налоги ООО</h3>
+    <ul>
+      <li><b>Жильё:</b> без НДС (ст. 118 НК РБ), налог на прибыль 20%.</li>
+      <li><b>Коммерция:</b> НДС 20% при продаже физлицам + налог на прибыль 20%.</li>
+      <li><b>Налог на недвижимость:</b> 1% от стоимости в год.</li>
+      <li><b>Земельный налог / аренда земли</b> — ежегодно.</li>
+    </ul>
+    <h3>4. Торги ОПИ</h3>
+    <ul>
+      <li>Задаток 10% от начальной цены. При отказе после победы — сгорает.</li>
+      <li>Шаг торгов обычно 5% от начальной цены.</li>
+      <li>Повторные торги — минус 20% от первичной.</li>
+    </ul>
+    <div style="margin-top:14px;text-align:right">
+      <button class="btn-next" onclick="closeModal('rulesModal')">Понятно</button>
+    </div>
+  </div>
+</div>
+
+<!-- История -->
+<div class="modal-overlay" id="historyModal" onclick="if(event.target===this)closeModal('historyModal')">
+  <div class="modal">
+    <h2>📋 Журнал решений</h2>
+    <div id="historyList"><p style="color:var(--muted)">Пока пусто.</p></div>
+    <div style="margin-top:14px;text-align:right">
+      <button class="btn-next" onclick="closeModal('historyModal')">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- Настройки -->
+<div class="modal-overlay" id="settingsModal" onclick="if(event.target===this)closeModal('settingsModal')">
+  <div class="modal">
+    <h2>⚙️ Настройки</h2>
+    <h3>Сложность</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:10px">
+      Влияет на стартовый кэш, агрессивность ботов и жёсткость расходов.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn-sm" onclick="setDifficulty('easy')">🌱 Новичок</button>
+      <button class="btn-sm" onclick="setDifficulty('normal')">⚖️ Опытный</button>
+      <button class="btn-sm" onclick="setDifficulty('hard')">🦈 Акула</button>
+    </div>
+    <h3 style="margin-top:16px">Сохранение</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:10px">
+      Прогресс сохраняется автоматически в localStorage.</p>
+    <button class="btn-sm" onclick="clearSave()">🗑️ Удалить сохранение</button>
+    <div style="margin-top:14px;text-align:right">
+      <button class="btn-next" onclick="closeModal('settingsModal')">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ ЭКОНОМИКА ============ */
+const ECON = {
+  incomeTax:0.20, vat:0.20, propertyTaxYear:0.01, landTaxYear:0.005,
+  monthlyUpkeep:0.0015, idlePenaltyMonths:6, idlePenaltyRate:0.02,
+  depositRate:0.10, bidStepRate:0.05
+};
+const DIFFICULTY = {
+  easy:{startCash:90000,botAggro:0.7,upkeepMul:0.8,label:"Новичок"},
+  normal:{startCash:75000,botAggro:1.0,upkeepMul:1.0,label:"Опытный"},
+  hard:{startCash:60000,botAggro:1.3,upkeepMul:1.2,label:"Акула"}
+};
+const BOTS = [
+  {id:"aggr",name:"ООО «ГомельИнвест»",style:"aggressive"},
+  {id:"caut",name:"ИП Ковалёв",style:"cautious"},
+  {id:"rand",name:"ООО «БрестСтрой»",style:"random"}
+];
+
+/* ============ БАЗА ЛОТОВ ============ */
+const ALL_LOTS = [
+{id:1,title:"1-к квартира в Чижовке (Минск)",region:"г. Минск, Заводской",
+ category:"Жилая",auctionType:"repeat",priceUSD:38500,priceBYN:"124 000 BYN",
+ marketUSD:"$51 000 – $54 000",
+ specs:["33 м², 5/9 эт., панель 1979","Советское состояние, окна ПВХ","Взыскание: долг по расписке"],
+ legal:["Прописан только должник (36 л., холост, детей нет)","Другого жилья нет","Долг ЖКУ 1 400 BYN (за должником)"],
+ canRent:false,isGood:true,canFlip:true,
+ flipCost:39000,flipRevenue:52500,hasVAT:false,
+ rentCost:39000,assetValue:48000,monthlyRentNet:0,lossAmount:0,
+ verdictTitle:"Отличный флип!",verdictText:"П.2 ст.89 ЖК РБ: выселение без жилья за 3–4 мес. Долги ЖКУ за должником. Без НДС (ст.118 НК РБ)."},
+
+{id:2,title:"2-к квартира с бывшей супругой (Борисов)",region:"Минская обл., Борисов",
+ category:"Жилая",auctionType:"primary",priceUSD:28500,priceBYN:"92 000 BYN",
+ marketUSD:"$38 500 – $40 500",
+ specs:["45 м², 2/5 эт., кирпич 1974","Осмотр не проводился","Взыскание: кредит банка"],
+ legal:["Прописаны должник и бывшая супруга (развод 5 лет)","Приватизация 1996, супруга участвовала","Долг ЖКУ 2 800 BYN"],
+ canRent:false,isGood:false,canFlip:false,
+ flipCost:28500,flipRevenue:0,hasVAT:false,
+ rentCost:28500,assetValue:0,monthlyRentNet:0,lossAmount:7500,
+ verdictTitle:"Ловушка! «Вечный» жилец",verdictText:"Ст.89 ЖК РБ: участвовавший в приватизации сохраняет бессрочное право пользования. Неликвид."},
+
+{id:3,title:"Дом с участком 10 соток (Смолевичи)",region:"Минская обл., Смолевичи",
+ category:"Загород",auctionType:"repeat",priceUSD:45000,priceBYN:"145 000 BYN",
+ marketUSD:"$72 000 – $76 000",
+ specs:["110 м², 2008, газ, вода","Хорошее состояние, пустой","Взыскание: долги ИП"],
+ legal:["Зарегистрированных нет","Земля на праве ПНВ","Переход по Кодексу о земле"],
+ canRent:false,isGood:false,canFlip:false,
+ flipCost:45000,flipRevenue:0,hasVAT:false,
+ rentCost:45000,assetValue:0,monthlyRentNet:0,lossAmount:9500,
+ verdictTitle:"Земельная ловушка для ООО!",verdictText:"ПНВ только гражданам РБ (ст.14 Кодекса о земле). Выкуп по кадастру — потери ~$10k."},
+
+{id:4,title:"Торговое помещение 72 м² (Полоцк)",region:"Витебская обл., Полоцк",
+ category:"Коммерция",auctionType:"repeat",priceUSD:18000,priceBYN:"58 000 BYN",
+ marketUSD:"$38 000 – $42 000",
+ specs:["72 м², 1-й эт., отдельный вход","Косметический ремонт","Взыскание: налоги ИП"],
+ legal:["Арендаторов и прописанных нет","Торговое назначение","Обременений нет"],
+ canRent:true,isGood:true,canFlip:true,bestStrategy:"rent",
+ flipCost:22000,flipRevenue:39500,hasVAT:true,
+ rentCost:22000,assetValue:40000,monthlyRentNet:620,lossAmount:0,
+ verdictTitle:"Супер-лот под аренду!",verdictText:"Цена вдвое ниже рынка. НДС 20% при продаже, аренда ~$620/мес, окупаемость <3 лет."},
+
+{id:5,title:"3-к квартира у м. «Спортивная» (Минск)",region:"г. Минск, Фрунзенский",
+ category:"Жилая",auctionType:"repeat",priceUSD:59500,priceBYN:"192 000 BYN",
+ marketUSD:"$88 000 – $93 000",
+ specs:["64 м², 6/9 эт., панель 1984","Полный косметический ремонт","Взыскание: поручительство"],
+ legal:["Прописаны должник и дочь 12 лет","Мать в разводе, 2-к в Минске, ребёнок живёт с ней","Ребёнок НЕ в СОП"],
+ canRent:false,isGood:true,canFlip:true,
+ flipCost:75000,flipRevenue:90500,hasVAT:false,
+ rentCost:75000,assetValue:85000,monthlyRentNet:0,lossAmount:0,
+ verdictTitle:"Верный расчёт!",verdictText:"Ребёнок не в СОП, у матери есть жильё — суд выселит отца и снимет ребёнка с учёта по месту матери."},
+
+{id:6,title:"2-к квартира с договором найма (Жодино)",region:"Минская обл., Жодино",
+ category:"Жилая",auctionType:"repeat",priceUSD:22000,priceBYN:"71 000 BYN",
+ marketUSD:"$32 500 – $34 500",
+ specs:["49 м², 3/5 эт., панель 1982","Жилое состояние","Взыскание: налоги ИП"],
+ legal:["Прописаны должник и сын 19 л. (срочная служба)","Договор найма на 3 года (6 мес. назад)","Живут арендаторы"],
+ canRent:false,isGood:false,canFlip:false,
+ flipCost:22000,flipRevenue:0,hasVAT:false,
+ rentCost:22000,assetValue:0,monthlyRentNet:0,lossAmount:5500,
+ verdictTitle:"Двойная заморозка!",verdictText:"Ст.55 ЖК РБ: найм не прекращается — ждать 2,5 года. Ст.61: за солдатом сохраняется право пользования."},
+
+{id:7,title:"3 машиноместа («Маяк Минска»)",region:"г. Минск, Первомайский",
+ category:"Машиноместа",auctionType:"repeat",priceUSD:29800,priceBYN:"96 000 BYN",
+ marketUSD:"$48 000 – $54 000 (за 3)",
+ specs:["3 места одним лотом","Отапливаемый паркинг","Взыскание: ликвидируемый застройщик"],
+ legal:["Назначение: хранение ТС","Долгов перед ТС нет","Аренда 1 места ~$75/мес"],
+ canRent:true,isGood:true,canFlip:true,bestStrategy:"flip",
+ flipCost:31700,flipRevenue:51000,hasVAT:true,
+ rentCost:31700,assetValue:48000,monthlyRentNet:180,lossAmount:0,
+ verdictTitle:"Опт под розницу!",verdictText:"Выкуп 3 мест за ~$31,7k и продажа поштучно по $17k даёт быстрый профит с НДС и налогом на прибыль."},
+
+{id:8,title:"Дом с участком ЛПХ (под Лидой)",region:"Гродненская обл., Лида",
+ category:"Загород",auctionType:"repeat",priceUSD:14300,priceBYN:"46 000 BYN",
+ marketUSD:"$26 500 – $29 000",
+ specs:["78 м², 1995, газ, баня","Хорошее состояние","Взыскание: потребкредит"],
+ legal:["Зарегистрированных нет","Земля 25 соток, ЛПХ"],
+ canRent:false,isGood:false,canFlip:false,
+ flipCost:14300,flipRevenue:0,hasVAT:false,
+ rentCost:14300,assetValue:0,monthlyRentNet:0,lossAmount:3000,
+ verdictTitle:"Отказ БРТИ!",verdictText:"Ст.12, 42 Кодекса о земле: ЛПХ только гражданам РБ. Регистратор откажет ООО."},
+
+{id:9,title:"2-к квартира в Грушевке (ребёнок в СОП)",region:"г. Минск, Московский",
+ category:"Жилая",auctionType:"repeat",priceUSD:61500,priceBYN:"198 000 BYN",
+ marketUSD:"$86 000 – $90 000",
+ specs:["54 м², 8/12 эт., 2015","Качественный ремонт","Взыскание: ипотека"],
+ legal:["Отец-одиночка (39 л.) и сын (8 л.)","Другого жилья нет","Ребёнок в СОП, готовится НПГЗ"],
+ canRent:false,isGood:false,canFlip:false,
+ flipCost:61500,flipRevenue:0,hasVAT:false,
+ rentCost:61500,assetValue:0,monthlyRentNet:0,lossAmount:12000,
+ verdictTitle:"Критическая ошибка!",verdictText:"Выселить единственного родителя с ребёнком в СОП в никуда нельзя. Опека оспорит торги."},
+
+{id:10,title:"1-к квартира, должник на учёте в НД (Жодино)",region:"Минская обл., Жодино",
+ category:"Жилая",auctionType:"repeat",priceUSD:30500,priceBYN:"98 000 BYN",
+ marketUSD:"$41 500 – $43 500",
+ specs:["41 м², 4/9 эт., панель 2016","Ремонт от застройщика","Взыскание: потребкредит"],
+ legal:["Прописан только должник (34 л., холост)","Учёт в наркодиспансере","Дееспособности не лишён"],
+ canRent:false,isGood:true,canFlip:true,
+ flipCost:35500,flipRevenue:42500,hasVAT:false,
+ rentCost:35500,assetValue:40000,monthlyRentNet:0,lossAmount:0,
+ verdictTitle:"Чистая победа!",verdictText:"Договор подписывает судебный исполнитель, дееспособность не ограничена — оспорить нельзя. Выселение штатно."},
+
+{id:11,title:"Дача в СТ под Молодечно",region:"Минская обл., Молодечно",
+ category:"Дача",auctionType:"repeat",priceUSD:10600,priceBYN:"34 000 BYN",
+ marketUSD:"$19 500 – $22 000",
+ specs:["65 м², 2 уровня, печь","Свежий ремонт","Взыскание: кредиты физлица"],
+ legal:["Прописанных нет","Участок 6 соток, коллективное садоводство"],
+ canRent:false,isGood:false,canFlip:false,
+ flipCost:10600,flipRevenue:0,hasVAT:false,
+ rentCost:10600,assetValue:0,monthlyRentNet:0,lossAmount:2500,
+ verdictTitle:"Юрлицо не может покупать дачи в СТ!",verdictText:"Кодекс о земле + Указ №155: участки для коллективного садоводства только гражданам РБ."},
+
+{id:12,title:"3-к квартира осуждённого должника (Борисов)",region:"Минская обл., Борисов",
+ category:"Жилая",auctionType:"repeat",priceUSD:26800,priceBYN:"86 000 BYN",
+ marketUSD:"$41 000 – $43 500",
+ specs:["62 м², 3/5 эт., панель 1986","Жилое состояние","Взыскание: возмещение ущерба"],
+ legal:["Прописан только осуждённый (5 лет колонии)","Супруги и детей нет","Ключи у матери"],
+ canRent:false,isGood:true,canFlip:true,
+ flipCost:31000,flipRevenue:42000,hasVAT:false,
+ rentCost:31000,assetValue:38000,monthlyRentNet:0,lossAmount:0,
+ verdictTitle:"Отличный профит!",verdictText:"Брони жилья за осуждёнными в ЖК РБ нет. Повестка в колонию, суд заочно выселяет за 2–3 мес."},
+
+{id:13,title:"1/2 доли в 2-к у Комаровки (Минск)",region:"г. Минск, Советский",
+ category:"Доля",auctionType:"primary",priceUSD:21000,priceBYN:"68 000 BYN",
+ marketUSD:"$78 000 – $82 000 (вся кв.)",
+ specs:["1/2 доли в 54 м², 4/5 эт.","Комнаты раздельные","Взыскание: алименты"],
+ legal:["Второй сособственник — сестра-пенсионерка 64 л., живёт там","От выкупа отказалась","Порядок пользования не определён"],
+ canRent:false,isGood:false,canFlip:false,
+ flipCost:21000,flipRevenue:0,hasVAT:false,
+ rentCost:21000,assetValue:0,monthlyRentNet:0,lossAmount:6000,
+ verdictTitle:"Токсичный неликвид!",verdictText:"Принудительно выкупить долю у проживающей пенсионерки нельзя (ст.255 ГК РБ). Продажа с дисконтом 50–60% = у
