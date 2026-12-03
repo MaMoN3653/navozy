@@ -43,7 +43,7 @@ header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
 .detail-list li{margin-bottom:7px;padding-left:14px;position:relative}
 .detail-list li::before{content:"•";position:absolute;left:0;color:var(--primary);font-weight:bold}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
-.btn-action{flex:1;min-width:170px;padding:13px 16px;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+.btn-action{flex:1;min-width:170px;padding:13px 16px;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:opacity 0.2s}
 .btn-action:disabled{opacity:.4;cursor:not-allowed}
 .btn-action span{font-size:11px;font-weight:400;opacity:.85}
 .btn-flip{background:var(--success);color:#064e3b}.btn-rent{background:var(--purple);color:#fff}.btn-pass{background:#334155;color:#f8fafc}.btn-bid{background:var(--primary);color:#fff}.btn-bid2{background:var(--primary-hover);color:#fff}
@@ -155,7 +155,7 @@ const ALL_LOTS=[
 ];
 
 let gameState={lots:[],currentIndex:0,cash:75000,assetsValue:0,monthlyRent:0,netProfit:0,correctCount:0,answeredCount:0,history:[],month:0,difficulty:'normal'};
-let auctionState={active:false,currentPrice:0,leader:null,round:0,maxRounds:4,lotId:null,bids:[]};
+let auctionState={active:false,currentPrice:0,leader:null,lotId:null,step:0,bids:[],isPlayerTurn:true,maxMarket:0};
 
 function shuffle(arr){let a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function fmtMoney(n){return(n<0?"-":"")+"$"+Math.abs(Math.round(n)).toLocaleString("ru-RU");}
@@ -207,7 +207,15 @@ function renderCurrentLot(){
 function startAuction(id){
   const lot=gameState.lots.find(l=>l.id===id);
   const step=Math.round(lot.priceUSD*ECON.bidStepRate);
-  auctionState={active:true,currentPrice:lot.priceUSD,leader:"start",round:1,maxRounds:4,lotId:id,bids:[],step:step};
+  // Парсим максимальную рыночную цену
+  let mm=lot.marketUSD.replace(/[^0-9]/g,'');
+  let maxM=parseInt(mm)||lot.priceUSD*1.5;
+  if(lot.marketUSD.includes('–')){ // если диапазон, берем верхнюю границу
+    let parts=lot.marketUSD.split('–');
+    maxM=parseInt(parts[1].replace(/[^0-9]/g,''))||maxM;
+  }
+
+  auctionState={active:true,currentPrice:lot.priceUSD,leader:"start",lotId:id,step:step,bids:[],isPlayerTurn:true,maxMarket:maxM};
   renderAuction(lot);
 }
 
@@ -216,15 +224,15 @@ function renderAuction(lot){
   const area=document.getElementById("verdictBox");
   area.style.display="block";area.className="verdict-box neutral";
   area.innerHTML=`<div class="auction-box">
-    <div class="auction-round" style="font-size:12px;color:var(--muted);margin-bottom:8px">Раунд торгов: ${auctionState.round} / ${auctionState.maxRounds}</div>
-    <div class="auction-price">${fmtMoney(auctionState.currentPrice)}</div>
+    <div class="auction-price" id="auctionPrice">${fmtMoney(auctionState.currentPrice)}</div>
     <div class="auction-leader" id="leaderText">Лидер: Начальная цена</div>
     <div class="bot-list" id="botList"></div>
-    <div class="actions" style="margin-top:12px">
-      <button class="btn-action btn-bid2" onclick="playerBid(1)">+1 шаг (${fmtMoney(auctionState.step)})</button>
-      <button class="btn-action btn-bid2" onclick="playerBid(2)">+2 шага (${fmtMoney(auctionState.step*2)})</button>
-      <button class="btn-action btn-pass" onclick="finishAuction()">Сдаться / Пас</button>
+    <div class="actions" id="auctionControls">
+      <button class="btn-action btn-bid2" id="btnBid1" onclick="playerBid(1)">+1 шаг (${fmtMoney(auctionState.step)})</button>
+      <button class="btn-action btn-bid2" id="btnBid2" onclick="playerBid(2)">+2 шага (${fmtMoney(auctionState.step*2)})</button>
+      <button class="btn-action btn-pass" id="btnPass" onclick="finishAuction('player')">Сдаться / Пас</button>
     </div>
+    <div id="waitMsg" style="display:none; color:var(--warning); font-weight:bold; margin-top:10px;">⏳ Соперники делают ставки...</div>
   </div>`;
   updateBotList();
 }
@@ -235,60 +243,103 @@ function updateBotList(){
   list.innerHTML=BOTS.map(b=>`<div class="bot-row ${auctionState.leader===b.id?'active':''}"><span>${b.name}</span><span>${auctionState.bids.filter(x=>x.bot===b.id).length>0?'Торгуется':'Наблюдает'}</span></div>`).join("");
 }
 
+function toggleButtons(enable){
+  const b1=document.getElementById("btnBid1");
+  const b2=document.getElementById("btnBid2");
+  const bp=document.getElementById("btnPass");
+  const wm=document.getElementById("waitMsg");
+  if(b1){b1.disabled=!enable;}
+  if(b2){b2.disabled=!enable;}
+  if(bp){bp.disabled=!enable;}
+  if(wm){wm.style.display=enable?"none":"block";}
+}
+
 function playerBid(steps){
-  if(!auctionState.active)return;
+  if(!auctionState.active||!auctionState.isPlayerTurn)return;
   auctionState.currentPrice+=auctionState.step*steps;
   auctionState.leader="player";
-  auctionState.round++;
+  auctionState.isPlayerTurn=false;
   updateBotList();
+  document.getElementById("auctionPrice").textContent=fmtMoney(auctionState.currentPrice);
   document.getElementById("leaderText").innerHTML=`Лидер: <b>Вы</b>`;
-  document.querySelector(".auction-price").textContent=fmtMoney(auctionState.currentPrice);
-  document.querySelector(".auction-round").textContent=`Раунд торгов: ${auctionState.round} / ${auctionState.maxRounds}`;
-  if(auctionState.round>auctionState.maxRounds){finishAuction();return;}
-  setTimeout(botTurn,600);
+  toggleButtons(false);
+  
+  if(auctionState.currentPrice>=auctionState.maxMarket){
+    // Боты не будут переплачивать выше рынка
+    setTimeout(()=>finishAuction('bots'),800);
+    return;
+  }
+  
+  setTimeout(botTurn,800);
 }
 
 function botTurn(){
   if(!auctionState.active)return;
   const lot=gameState.lots.find(l=>l.id===auctionState.lotId);
   const aggro=DIFFICULTY[gameState.difficulty].botAggro;
-  let botBids=false;
-  const maxMarket=parseInt(lot.marketUSD.replace(/[^0-9]/g,''))||lot.priceUSD*1.5;
+  let highestBidder=null;
+
+  // Проходим по каждому боту, если кто-то хочет бить - бьет
   for(let b of BOTS){
-    let willBid=Math.random()<0.5*aggro;
-    if(b.style==="aggressive")willBid=auctionState.currentPrice<maxMarket*0.9&&Math.random()<0.8*aggro;
-    if(b.style==="cautious")willBid=auctionState.currentPrice<maxMarket*0.7&&Math.random()<0.4;
-    if(willBid){
-      auctionState.currentPrice+=auctionState.step;
-      auctionState.leader=b.id;
-      auctionState.bids.push({bot:b.id,price:auctionState.currentPrice});
-      botBids=true;break;
+    // Логика: бот не бьет если цена уже выше его лимита (рынок * коэфф)
+    let limit=auctionState.maxMarket * aggro;
+    if(b.style==="cautious") limit=auctionState.maxMarket * 0.85;
+    if(b.style==="random") limit=auctionState.maxMarket * (0.9+Math.random()*0.2);
+    
+    if(auctionState.currentPrice < limit && Math.random()<0.7){
+      highestBidder=b;
+      break;
     }
   }
-  if(!botBids){finishAuction();return;}
-  auctionState.round++;
-  if(auctionState.round>auctionState.maxRounds){finishAuction();return;}
-  updateBotList();
-  document.getElementById("leaderText").innerHTML=`Лидер: <b>${BOTS.find(b=>b.id===auctionState.leader).name}</b>`;
-  document.querySelector(".auction-price").textContent=fmtMoney(auctionState.currentPrice);
-  document.querySelector(".auction-round").textContent=`Раунд торгов: ${auctionState.round} / ${auctionState.maxRounds}`;
+
+  if(highestBidder){
+    auctionState.currentPrice+=auctionState.step;
+    auctionState.leader=highestBidder.id;
+    auctionState.bids.push({bot:highestBidder.id,price:auctionState.currentPrice});
+    
+    updateBotList();
+    document.getElementById("auctionPrice").textContent=fmtMoney(auctionState.currentPrice);
+    document.getElementById("leaderText").innerHTML=`Лидер: <b>${highestBidder.name}</b>`;
+    
+    if(auctionState.currentPrice>=auctionState.maxMarket){
+       // цена уже выше рынка, игроку даем выбор - переплачивать или нет
+       auctionState.isPlayerTurn=true;
+       toggleButtons(true);
+    } else {
+       auctionState.isPlayerTurn=true;
+       toggleButtons(true);
+    }
+  } else {
+    // Боты сдались
+    finishAuction('bots');
+  }
 }
 
-function finishAuction(){
+function finishAuction(winner){
   auctionState.active=false;
   const lot=gameState.lots.find(l=>l.id===auctionState.lotId);
   const area=document.getElementById("verdictBox");
-  if(auctionState.leader==="player"){
+  
+  if(winner==="player" && auctionState.leader==="player"){
     const finalPrice=auctionState.currentPrice;
     const deposit=Math.round(lot.priceUSD*ECON.depositRate);
     gameState.cash-=deposit;
     area.className="verdict-box good";
     area.innerHTML=`<div class="verdict-title">🏆 Вы выиграли торги!</div><div class="verdict-text">Финальная цена: <b>${fmtMoney(finalPrice)}</b>. Задаток (${fmtMoney(deposit)}) списан.</div><div class="actions"><button class="btn-action btn-flip" onclick="processWin(${lot.id},${finalPrice})">📝 Забрать лот<span>Оформить сделку</span></button><button class="btn-action btn-pass" onclick="cancelWin(${lot.id},${deposit})">❌ Отказаться<span>Задаток сгорит</span></button></div>`;
-  } else {
-    area.className="verdict-box neutral";
-    area.innerHTML=`<div class="verdict-title">😔 Торги проиграны</div><div class="verdict-text">Лот ушёл конкуренту за <b>${fmtMoney(auctionState.currentPrice)}</b>. Вы сохранили кэш.</div><button class="btn-next" onclick="nextLot()">Следующий лот →</button>`;
-    gameState.history.push({title:lot.title,choice:"Проиграл торги",isRight:false});
-    gameState.answeredCount++;
+  } else if(winner==="bots" || (winner==="player" && auctionState.leader!=="player")){
+    // либо боты перебили и дошли до лимита, либо игрок сдался
+    if(auctionState.leader!=="player" && auctionState.leader!=="start"){
+       area.className="verdict-box neutral";
+       area.innerHTML=`<div class="verdict-title">😔 Торги проиграны</div><div class="verdict-text">Лот ушёл конкуренту (${BOTS.find(b=>b.id===auctionState.leader)?.name||'участник'}) за <b>${fmtMoney(auctionState.currentPrice)}</b>.</div><button class="btn-next" onclick="nextLot()">Следующий лот →</button>`;
+       gameState.history.push({title:lot.title,choice:"Проиграл торги",isRight:false});
+       gameState.answeredCount++;
+    } else {
+       // Игрок пасанул, будучи лидером (нет, лидером он быть не может если пасанул, только если перебит)
+       area.className="verdict-box neutral";
+       area.innerHTML=`<div class="verdict-title">😔 Вы отказались от борьбы</div><div class="verdict-text">Лот ушёл конкуренту за <b>${fmtMoney(auctionState.currentPrice)}</b>. Вы сохранили кэш.</div><button class="btn-next" onclick="nextLot()">Следующий лот →</button>`;
+       gameState.history.push({title:lot.title,choice:"Отказ на торгах",isRight:false});
+       gameState.answeredCount++;
+    }
   }
   updateDashboard();saveGame();
 }
