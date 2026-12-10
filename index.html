@@ -9,6 +9,209 @@
     html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #0d0d0f; font-family: 'Georgia', 'Times New Roman', serif; color: #e8e0d5; }
     #game { position: relative; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; overflow: hidden; }
 
+    /* ======== ПРЕЛОАДЕР ======== */
+    #preloader {
+        position: fixed; inset: 0; z-index: 1000;
+        background: radial-gradient(ellipse at center, #1a1a1f 0%, #050506 100%);
+        display: flex; flex-direction: column; justify-content: center; align-items: center;
+        transition: opacity 0.8s ease;
+    }
+    #preloader.hidden { opacity: 0; pointer-events: none; }
+
+    .loader-scene {
+        width: 100%; max-width: 600px; height: 280px;
+        position: relative; overflow: hidden;
+        border-radius: 16px;
+        background: #0a0a0c;
+        box-shadow: inset 0 0 60px rgba(0,0,0,0.9), 0 0 40px rgba(0,0,0,0.6);
+        margin-bottom: 30px;
+    }
+
+    .loader-restaurant {
+        position: absolute; inset: 0;
+        display: flex; justify-content: center; align-items: flex-end;
+        opacity: 0; animation: sceneFade 12s infinite;
+    }
+    .loader-restaurant .window {
+        position: absolute; top: 30px; left: 50%; transform: translateX(-50%);
+        width: 140px; height: 100px;
+        background: linear-gradient(180deg, #1a1a2a 0%, #0e0e18 100%);
+        border: 4px solid #3a2a1a;
+        border-radius: 4px 4px 0 0;
+        box-shadow: 0 0 30px rgba(255,200,120,0.1);
+        overflow: hidden;
+    }
+    .loader-restaurant .window::after {
+        content: '';
+        position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+        background: linear-gradient(180deg, transparent 60%, rgba(255,180,80,0.15) 100%);
+    }
+    .loader-restaurant .table {
+        position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+        width: 60px; height: 8px; background: #6a4a2a; border-radius: 2px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    }
+    .loader-restaurant .table::before,
+    .loader-restaurant .table::after {
+        content: ''; position: absolute; bottom: -28px; width: 4px; height: 28px; background: #4a3020;
+    }
+    .loader-restaurant .table::before { left: 8px; }
+    .loader-restaurant .table::after { right: 8px; }
+    .loader-restaurant .steam {
+        position: absolute; bottom: 55px; left: 50%; transform: translateX(-50%);
+        width: 6px; height: 6px; background: rgba(200,200,200,0.4);
+        border-radius: 50%; animation: steamUp 2s infinite;
+    }
+    .loader-restaurant .steam:nth-child(2) { animation-delay: 0.6s; margin-left: -10px; }
+    .loader-restaurant .steam:nth-child(3) { animation-delay: 1.2s; margin-left: 10px; }
+    .loader-restaurant .kirill {
+        position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+        width: 24px; height: 50px;
+        background: #3a5a8a; border-radius: 8px 8px 4px 4px;
+        animation: kirillBreathe 3s infinite;
+    }
+    .loader-restaurant .kirill::before {
+        content: ''; position: absolute; top: -14px; left: 50%; transform: translateX(-50%);
+        width: 16px; height: 16px; border-radius: 50%;
+        background: #c49a6a;
+        box-shadow: inset -2px -2px 0 rgba(0,0,0,0.2);
+    }
+    .loader-restaurant .kirill::after {
+        content: ''; position: absolute; top: -16px; left: 50%; transform: translateX(-50%);
+        width: 16px; height: 8px; border-radius: 8px 8px 0 0;
+        background: #2a1a10;
+    }
+
+    .loader-alley {
+        position: absolute; inset: 0;
+        opacity: 0; animation: sceneFade 12s infinite; animation-delay: 4s;
+        background: linear-gradient(180deg, #15171a 0%, #1e2024 100%);
+    }
+    .loader-alley .wall {
+        position: absolute; top: 0; bottom: 0; width: 60px;
+        background: #2b2420;
+    }
+    .loader-alley .wall.left { left: 0; }
+    .loader-alley .wall.right { right: 0; }
+    .loader-alley .window-alley {
+        position: absolute; width: 18px; height: 14px;
+        background: #3a3a20; border: 1px solid #1a1a10;
+    }
+    .loader-alley .runner {
+        position: absolute; bottom: 40%; left: 50%; transform: translateX(-50%);
+        width: 20px; height: 40px;
+        background: #3a5a8a; border-radius: 8px;
+        animation: runnerBob 0.4s infinite alternate;
+    }
+    .loader-alley .runner::before {
+        content: ''; position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+        width: 12px; height: 12px; border-radius: 50%;
+        background: #c49a6a;
+    }
+    .loader-alley .pursuer {
+        position: absolute; bottom: 40%; left: 30%;
+        width: 18px; height: 36px;
+        background: #5a3a2a; border-radius: 6px;
+        animation: pursuerBob 0.5s infinite alternate;
+    }
+    .loader-alley .pursuer::before {
+        content: ''; position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+        width: 10px; height: 10px; border-radius: 50%;
+        background: #8a6a4a;
+    }
+
+    .loader-choice {
+        position: absolute; inset: 0;
+        opacity: 0; animation: sceneFade 12s infinite; animation-delay: 8s;
+        display: flex; justify-content: center; align-items: center; gap: 30px;
+        background: radial-gradient(ellipse at center, #1a1a1f 0%, #0a0a0c 100%);
+    }
+    .loader-choice .door {
+        width: 80px; height: 120px;
+        border: 3px solid #6a5a40;
+        border-radius: 40px 40px 4px 4px;
+        background: linear-gradient(180deg, #2a2a30 0%, #1a1a20 100%);
+        position: relative;
+        animation: doorGlow 2s infinite alternate;
+    }
+    .loader-choice .door.left { border-color: #8a4a4a; }
+    .loader-choice .door.right { border-color: #4a8a4a; animation-delay: 1s; }
+    .loader-choice .door::after {
+        content: ''; position: absolute; top: 50%; right: 8px;
+        width: 6px; height: 6px; border-radius: 50%;
+        background: #c9a96e;
+    }
+    .loader-choice .label {
+        position: absolute; bottom: -24px; left: 50%; transform: translateX(-50%);
+        font-size: 11px; color: #8a7f70; white-space: nowrap;
+        font-family: 'Georgia', serif;
+    }
+
+    @keyframes sceneFade {
+        0%, 20% { opacity: 0; }
+        25%, 31% { opacity: 1; }
+        33%, 100% { opacity: 0; }
+    }
+    @keyframes steamUp {
+        0% { transform: translateX(-50%) translateY(0); opacity: 0.6; }
+        100% { transform: translateX(-50%) translateY(-30px); opacity: 0; }
+    }
+    @keyframes kirillBreathe {
+        0%, 100% { transform: translateX(-50%) scaleY(1); }
+        50% { transform: translateX(-50%) scaleY(1.03); }
+    }
+    @keyframes runnerBob {
+        from { transform: translateX(-50%) translateY(0) rotate(-3deg); }
+        to { transform: translateX(-50%) translateY(-4px) rotate(3deg); }
+    }
+    @keyframes pursuerBob {
+        from { transform: translateY(0) rotate(2deg); }
+        to { transform: translateY(-3px) rotate(-2deg); }
+    }
+    @keyframes doorGlow {
+        from { box-shadow: 0 0 10px rgba(201,169,110,0.1); }
+        to { box-shadow: 0 0 30px rgba(201,169,110,0.4); }
+    }
+
+    .loader-title {
+        font-size: clamp(20px, 4vw, 32px);
+        letter-spacing: 4px;
+        color: #f0e6d2;
+        margin-bottom: 8px;
+        text-shadow: 0 0 30px rgba(255,200,120,0.2);
+        font-weight: normal;
+    }
+    .loader-subtitle {
+        font-size: clamp(11px, 1.8vw, 14px);
+        color: #8a7f70;
+        font-style: italic;
+        letter-spacing: 2px;
+        margin-bottom: 24px;
+    }
+    .progress-track {
+        width: min(400px, 70vw);
+        height: 3px;
+        background: #2a2520;
+        border-radius: 2px;
+        overflow: hidden;
+        margin-bottom: 14px;
+    }
+    .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #8a6a3a, #c9a96e, #e8c98a);
+        transition: width 0.3s ease;
+        box-shadow: 0 0 12px rgba(201,169,110,0.5);
+    }
+    .loader-status {
+        font-size: clamp(11px, 1.7vw, 13px);
+        color: #6a5f50;
+        letter-spacing: 1px;
+        font-style: italic;
+        height: 18px;
+    }
+
+    /* ======== ИГРА ======== */
     .scene {
         position: absolute; inset: 0;
         display: flex; flex-direction: column; justify-content: center; align-items: center;
@@ -41,6 +244,80 @@
     @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     .delayed { opacity: 0; animation: fadeIn 1.6s ease forwards; animation-delay: 1.2s; }
     .delayed2 { opacity: 0; animation: fadeIn 1.6s ease forwards; animation-delay: 2.4s; }
+
+    /* ======== ИЛЛЮСТРАЦИИ СЦЕН ======== */
+    .scene-illustration {
+        width: min(520px, 90vw);
+        height: auto;
+        max-height: 260px;
+        margin-bottom: 20px;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 8px 30px rgba(0,0,0,0.7), inset 0 0 40px rgba(0,0,0,0.4);
+        background: #0f0f12;
+        z-index: 10;
+        opacity: 0;
+        animation: illuIn 1.4s ease forwards;
+        animation-delay: 0.3s;
+    }
+    .scene-illustration svg {
+        display: block; width: 100%; height: 100%;
+    }
+    @keyframes illuIn {
+        from { opacity: 0; transform: scale(0.96) translateY(8px); }
+        to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* Анимации внутри SVG */
+    .svg-mama-arm { animation: mamaWave 3s ease-in-out infinite; transform-origin: 200px 130px; }
+    @keyframes mamaWave {
+        0%, 100% { transform: rotate(0deg); }
+        25% { transform: rotate(-4deg); }
+        75% { transform: rotate(4deg); }
+    }
+    .svg-kirill-breathe { animation: breathe 3.5s ease-in-out infinite; transform-origin: center bottom; }
+    @keyframes breathe {
+        0%, 100% { transform: scaleY(1); }
+        50% { transform: scaleY(1.02); }
+    }
+    .svg-steam { animation: svgSteam 2.5s ease-out infinite; }
+    .svg-steam.d1 { animation-delay: 0.8s; }
+    .svg-steam.d2 { animation-delay: 1.6s; }
+    @keyframes svgSteam {
+        0% { opacity: 0.5; transform: translateY(0); }
+        100% { opacity: 0; transform: translateY(-18px); }
+    }
+    .svg-flicker { animation: flicker 2s infinite; }
+    @keyframes flicker {
+        0%, 100% { opacity: 0.9; }
+        50% { opacity: 0.6; }
+    }
+    .svg-thug-sway { animation: thugSway 2s ease-in-out infinite; transform-origin: center bottom; }
+    @keyframes thugSway {
+        0%, 100% { transform: rotate(0deg); }
+        50% { transform: rotate(2deg); }
+    }
+    .svg-caught-pulse { animation: caughtPulse 1.5s ease-in-out infinite; }
+    @keyframes caughtPulse {
+        0%, 100% { opacity: 0.3; }
+        50% { opacity: 0.7; }
+    }
+    .svg-rain { animation: rainFall 0.8s linear infinite; }
+    @keyframes rainFall {
+        0% { transform: translateY(-10px); opacity: 0; }
+        20% { opacity: 0.6; }
+        100% { transform: translateY(30px); opacity: 0; }
+    }
+    .svg-door-glow { animation: doorSvgGlow 2s ease-in-out infinite alternate; }
+    @keyframes doorSvgGlow {
+        from { opacity: 0.4; }
+        to { opacity: 0.9; }
+    }
+    .svg-kirill-run { animation: kirillRun 0.5s ease-in-out infinite alternate; transform-origin: center bottom; }
+    @keyframes kirillRun {
+        from { transform: rotate(-3deg); }
+        to { transform: rotate(3deg); }
+    }
 
     #chaseScene { padding: 10px; justify-content: flex-start; }
     .chase-hud {
@@ -76,15 +353,134 @@
         .quote { padding-left: 12px; }
         .chase-hud { flex-direction: column; gap: 2px; align-items: flex-start; }
         #chaseCanvas { max-height: 55vh; }
+        .loader-scene { height: 200px; }
+        .scene-illustration { max-height: 200px; margin-bottom: 12px; }
     }
 </style>
 </head>
 <body>
-<div id="game">
+
+<!-- ======== ПРЕЛОАДЕР ======== -->
+<div id="preloader">
+    <div class="loader-scene">
+        <div class="loader-restaurant">
+            <div class="window"></div>
+            <div class="table">
+                <div class="steam"></div>
+                <div class="steam"></div>
+                <div class="steam"></div>
+            </div>
+            <div class="kirill"></div>
+        </div>
+        <div class="loader-alley">
+            <div class="wall left"></div>
+            <div class="wall right"></div>
+            <div class="window-alley" style="top: 20px; left: 15px;"></div>
+            <div class="window-alley" style="top: 50px; left: 15px;"></div>
+            <div class="window-alley" style="top: 80px; left: 15px;"></div>
+            <div class="window-alley" style="top: 20px; right: 15px;"></div>
+            <div class="window-alley" style="top: 50px; right: 15px;"></div>
+            <div class="runner"></div>
+            <div class="pursuer"></div>
+        </div>
+        <div class="loader-choice">
+            <div class="door left"><div class="label">Уехать</div></div>
+            <div class="door right"><div class="label">Остаться</div></div>
+        </div>
+    </div>
+    <div class="loader-title">Кирилл</div>
+    <div class="loader-subtitle">история одного ресторана</div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="loader-status" id="loaderStatus">Загрузка истории…</div>
+</div>
+
+<!-- ======== ИГРА ======== -->
+<div id="game" style="visibility: hidden;">
     <div id="vignette"></div>
     <div id="grain"></div>
 
+    <!-- СЦЕНА 1: Пролог — мама говорит, что Кирилл красивый -->
     <div class="scene active" id="scene1">
+        <div class="scene-illustration">
+            <svg viewBox="0 0 520 260" xmlns="http://www.w3.org/2000/svg">
+                <!-- Фон: тёплая кухня -->
+                <rect width="520" height="260" fill="#2a1f18"/>
+                <rect y="180" width="520" height="80" fill="#3a2a1e"/>
+                <!-- Окно -->
+                <rect x="360" y="30" width="110" height="90" rx="4" fill="#1a1a2a" stroke="#5a3a22" stroke-width="4"/>
+                <line x1="415" y1="30" x2="415" y2="120" stroke="#5a3a22" stroke-width="3"/>
+                <line x1="360" y1="75" x2="470" y2="75" stroke="#5a3a22" stroke-width="3"/>
+                <circle cx="445" cy="50" r="10" fill="#e8d9a8" opacity="0.4"/>
+                <!-- Лампа -->
+                <line x1="260" y1="0" x2="260" y2="30" stroke="#5a3a22" stroke-width="2"/>
+                <path d="M240 30 Q260 20 280 30 L275 45 Q260 52 245 45 Z" fill="#c9a96e" opacity="0.8"/>
+                <ellipse cx="260" cy="50" rx="40" ry="25" fill="#c9a96e" opacity="0.08"/>
+                <!-- Стол -->
+                <rect x="150" y="195" width="220" height="10" rx="2" fill="#6a4a2a"/>
+                <rect x="165" y="205" width="6" height="40" fill="#4a3020"/>
+                <rect x="350" y="205" width="6" height="40" fill="#4a3020"/>
+                <!-- Кастрюля с борщом -->
+                <ellipse cx="260" cy="188" rx="38" ry="8" fill="#8a2a2a"/>
+                <path d="M222 188 Q222 160 260 158 Q298 160 298 188 Z" fill="#5a1a1a"/>
+                <rect x="218" y="185" width="84" height="8" rx="3" fill="#4a4a4a"/>
+                <!-- Пар -->
+                <path class="svg-steam" d="M248 155 Q244 145 248 135" stroke="#c8c8c8" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.5"/>
+                <path class="svg-steam d1" d="M260 152 Q256 140 260 128" stroke="#c8c8c8" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.5"/>
+                <path class="svg-steam d2" d="M272 155 Q268 145 272 135" stroke="#c8c8c8" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.5"/>
+                <!-- Кирилл (слева) -->
+                <g class="svg-kirill-breathe">
+                    <!-- Тело -->
+                    <path d="M140 260 L140 200 Q140 175 160 175 L180 175 Q200 175 200 200 L200 260 Z" fill="#3a5a8a"/>
+                    <!-- Бицепсы -->
+                    <ellipse cx="138" cy="195" rx="10" ry="16" fill="#4a6a9a"/>
+                    <ellipse cx="202" cy="195" rx="10" ry="16" fill="#4a6a9a"/>
+                    <!-- Фартук -->
+                    <path d="M150 195 L150 260 L190 260 L190 195 Q170 205 150 195 Z" fill="#e8d9b8" opacity="0.85"/>
+                    <!-- Шея -->
+                    <rect x="158" y="158" width="24" height="18" fill="#c49a6a"/>
+                    <!-- Голова -->
+                    <ellipse cx="170" cy="140" rx="22" ry="24" fill="#c49a6a"/>
+                    <!-- Волосы -->
+                    <path d="M148 132 Q150 110 170 108 Q190 110 192 132 Q185 122 170 122 Q155 122 148 132 Z" fill="#2a1a10"/>
+                    <!-- Глаза -->
+                    <ellipse cx="162" cy="138" rx="3" ry="4" fill="#2a2a4a"/>
+                    <ellipse cx="178" cy="138" rx="3" ry="4" fill="#2a2a4a"/>
+                    <!-- Улыбка смущённая -->
+                    <path d="M162 152 Q170 158 178 152" stroke="#8a5a3a" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <!-- Румянец -->
+                    <ellipse cx="154" cy="148" rx="5" ry="3" fill="#c97a7a" opacity="0.4"/>
+                    <ellipse cx="186" cy="148" rx="5" ry="3" fill="#c97a7a" opacity="0.4"/>
+                </g>
+                <!-- Мама (справа) -->
+                <g>
+                    <!-- Тело -->
+                    <path d="M330 260 L330 205 Q330 185 345 185 L365 185 Q380 185 380 205 L380 260 Z" fill="#6a4a6a"/>
+                    <!-- Рука к Кириллу -->
+                    <path class="svg-mama-arm" d="M330 205 Q300 190 255 175" stroke="#6a4a6a" stroke-width="10" fill="none" stroke-linecap="round"/>
+                    <circle cx="255" cy="175" r="7" fill="#d4b896"/>
+                    <!-- Шея -->
+                    <rect x="348" y="170" width="18" height="15" fill="#d4b896"/>
+                    <!-- Голова -->
+                    <ellipse cx="357" cy="150" rx="22" ry="24" fill="#d4b896"/>
+                    <!-- Волосы (седые) -->
+                    <path d="M335 145 Q333 122 357 120 Q381 122 379 145 Q372 132 357 132 Q342 132 335 145 Z" fill="#c8c0b0"/>
+                    <path d="M335 145 Q330 155 332 162" stroke="#c8c0b0" stroke-width="6" fill="none" stroke-linecap="round"/>
+                    <path d="M379 145 Q384 155 382 162" stroke="#c8c0b0" stroke-width="6" fill="none" stroke-linecap="round"/>
+                    <!-- Глаза -->
+                    <ellipse cx="349" cy="148" rx="3" ry="4" fill="#2a2a4a"/>
+                    <ellipse cx="365" cy="148" rx="3" ry="4" fill="#2a2a4a"/>
+                    <!-- Улыбка тёплая -->
+                    <path d="M348 162 Q357 170 366 162" stroke="#8a5a3a" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <!-- Румянец -->
+                    <ellipse cx="341" cy="158" rx="5" ry="3" fill="#c97a7a" opacity="0.4"/>
+                    <ellipse cx="373" cy="158" rx="5" ry="3" fill="#c97a7a" opacity="0.4"/>
+                </g>
+                <!-- Сердечки над ними -->
+                <text x="240" y="110" font-size="16" fill="#c97a7a" opacity="0.6">♥</text>
+                <text x="290" y="100" font-size="12" fill="#c97a7a" opacity="0.5">♥</text>
+                <text x="220" y="125" font-size="10" fill="#c97a7a" opacity="0.4">♥</text>
+            </svg>
+        </div>
         <div class="text-box">
             <div class="title">Кирилл</div>
             <div class="subtitle">история одного ресторана</div>
@@ -97,7 +493,61 @@
         </div>
     </div>
 
+    <!-- СЦЕНА 2: Хорошо — ресторан, соседи -->
     <div class="scene" id="scene2">
+        <div class="scene-illustration">
+            <svg viewBox="0 0 520 260" xmlns="http://www.w3.org/2000/svg">
+                <rect width="520" height="260" fill="#2a1f18"/>
+                <rect y="180" width="520" height="80" fill="#3a2a1e"/>
+                <!-- Окно с вечерним светом -->
+                <rect x="40" y="30" width="100" height="80" rx="4" fill="#2a2a3a" stroke="#5a3a22" stroke-width="4"/>
+                <line x1="90" y1="30" x2="90" y2="110" stroke="#5a3a22" stroke-width="3"/>
+                <circle cx="70" cy="55" r="8" fill="#e8d9a8" opacity="0.5"/>
+                <!-- Столы с людьми (силуэты) -->
+                <!-- Стол 1 -->
+                <rect x="70" y="200" width="120" height="8" rx="2" fill="#6a4a2a"/>
+                <circle cx="95" cy="185" r="14" fill="#3a3a4a"/>
+                <circle cx="95" cy="172" r="9" fill="#8a6a4a"/>
+                <circle cx="165" cy="185" r="14" fill="#4a3a4a"/>
+                <circle cx="165" cy="172" r="9" fill="#a47a5a"/>
+                <!-- Тарелки -->
+                <ellipse cx="110" cy="195" rx="10" ry="4" fill="#e8d9b8"/>
+                <ellipse cx="150" cy="195" rx="10" ry="4" fill="#e8d9b8"/>
+                <!-- Стол 2 -->
+                <rect x="310" y="200" width="140" height="8" rx="2" fill="#6a4a2a"/>
+                <circle cx="340" cy="185" r="14" fill="#4a4a3a"/>
+                <circle cx="340" cy="172" r="9" fill="#b48a6a"/>
+                <circle cx="420" cy="185" r="14" fill="#3a4a4a"/>
+                <circle cx="420" cy="172" r="9" fill="#8a6a5a"/>
+                <ellipse cx="360" cy="195" rx="10" ry="4" fill="#e8d9b8"/>
+                <ellipse cx="400" cy="195" rx="10" ry="4" fill="#e8d9b8"/>
+                <!-- Кирилл за прилавком -->
+                <g class="svg-kirill-breathe">
+                    <rect x="240" y="175" width="40" height="60" fill="#3a5a8a"/>
+                    <ellipse cx="228" cy="185" rx="8" ry="12" fill="#4a6a9a"/>
+                    <ellipse cx="292" cy="185" rx="8" ry="12" fill="#4a6a9a"/>
+                    <path d="M245 175 L245 235 L275 235 L275 175 Q260 185 245 175 Z" fill="#e8d9b8" opacity="0.85"/>
+                    <rect x="252" y="158" width="16" height="18" fill="#c49a6a"/>
+                    <ellipse cx="260" cy="143" rx="18" ry="20" fill="#c49a6a"/>
+                    <path d="M242 138 Q244 120 260 118 Q276 120 278 138 Q272 128 260 128 Q248 128 242 138 Z" fill="#2a1a10"/>
+                    <ellipse cx="254" cy="142" rx="2.5" ry="3.5" fill="#2a2a4a"/>
+                    <ellipse cx="266" cy="142" rx="2.5" ry="3.5" fill="#2a2a4a"/>
+                    <path d="M254 152 Q260 156 266 152" stroke="#8a5a3a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                </g>
+                <!-- Прилавок -->
+                <rect x="230" y="235" width="60" height="25" fill="#4a3020"/>
+                <!-- Кастрюля -->
+                <ellipse cx="180" cy="195" rx="22" ry="6" fill="#8a2a2a"/>
+                <path d="M158 195 Q158 175 180 173 Q202 175 202 195 Z" fill="#5a1a1a"/>
+                <path class="svg-steam" d="M172 170 Q168 162 172 154" stroke="#c8c8c8" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.5"/>
+                <path class="svg-steam d1" d="M188 170 Q184 162 188 154" stroke="#c8c8c8" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.5"/>
+                <!-- Лампа тёплая -->
+                <ellipse cx="260" cy="20" rx="60" ry="40" fill="#c9a96e" opacity="0.06"/>
+                <circle cx="260" cy="20" r="6" fill="#e8d9a8" opacity="0.6" class="svg-flicker"/>
+                <!-- Уютный свет -->
+                <ellipse cx="260" cy="120" rx="200" ry="100" fill="#c9a96e" opacity="0.03"/>
+            </svg>
+        </div>
         <div class="text-box">
             <div class="narrative fade-in">
                 Дела шли хорошо. Борщ хвалили, котлеты разбирали, а по вечерам у Кирилла собирались соседи — просто поговорить.<br><br>
@@ -108,7 +558,56 @@
         </div>
     </div>
 
+    <!-- СЦЕНА 3: Тревога — пустой переулок, тени -->
     <div class="scene" id="scene3">
+        <div class="scene-illustration">
+            <svg viewBox="0 0 520 260" xmlns="http://www.w3.org/2000/svg">
+                <rect width="520" height="260" fill="#0f0f14"/>
+                <!-- Ночное небо -->
+                <rect width="520" height="120" fill="#0a0a12"/>
+                <circle cx="440" cy="40" r="18" fill="#c8c0a8" opacity="0.3"/>
+                <circle cx="440" cy="40" r="18" fill="#e8e0c8" opacity="0.15"/>
+                <!-- Дома-силуэты -->
+                <path d="M0 120 L0 60 L50 60 L50 80 L100 80 L100 40 L160 40 L160 100 L220 100 L220 50 L290 50 L290 90 L350 90 L350 30 L420 30 L420 70 L470 70 L470 100 L520 100 L520 120 Z" fill="#1a1a20"/>
+                <!-- Окна (некоторые горят, некоторые нет) -->
+                <rect x="60" y="90" width="10" height="8" fill="#3a3a20" class="svg-flicker"/>
+                <rect x="120" y="55" width="10" height="8" fill="#2a2a18"/>
+                <rect x="240" y="65" width="10" height="8" fill="#3a3a20" class="svg-flicker"/>
+                <rect x="370" y="45" width="10" height="8" fill="#2a2a18"/>
+                <!-- Переулок -->
+                <path d="M0 120 L200 180 L200 260 L0 260 Z" fill="#15151a"/>
+                <path d="M520 120 L320 180 L320 260 L520 260 Z" fill="#15151a"/>
+                <path d="M200 180 L320 180 L320 260 L200 260 Z" fill="#1e1e26"/>
+                <!-- Фонарь -->
+                <line x1="140" y1="60" x2="140" y2="140" stroke="#3a3a3a" stroke-width="3"/>
+                <path d="M130 140 L150 140 L155 155 L125 155 Z" fill="#3a3a3a"/>
+                <circle cx="140" cy="150" r="6" fill="#c9a96e" opacity="0.6" class="svg-flicker"/>
+                <ellipse cx="140" cy="200" rx="60" ry="30" fill="#c9a96e" opacity="0.06"/>
+                <!-- Тени компаний вдалеке -->
+                <g opacity="0.5">
+                    <ellipse cx="380" cy="200" rx="14" ry="20" fill="#0a0a0a"/>
+                    <ellipse cx="410" cy="205" rx="14" ry="20" fill="#0a0a0a"/>
+                    <ellipse cx="440" cy="198" rx="14" ry="20" fill="#0a0a0a"/>
+                </g>
+                <!-- Одинокая фигура Кирилла у двери ресторана -->
+                <rect x="60" y="170" width="60" height="90" fill="#2a1a10"/>
+                <rect x="65" y="175" width="50" height="85" fill="#3a2a1e" opacity="0.5"/>
+                <text x="80" y="200" font-size="9" fill="#c9a96e" font-family="Georgia">У Кирилла</text>
+                <g class="svg-kirill-breathe">
+                    <rect x="240" y="215" width="30" height="45" fill="#2a3a5a"/>
+                    <rect x="250" y="200" width="10" height="18" fill="#c49a6a"/>
+                    <ellipse cx="255" cy="192" rx="14" ry="16" fill="#c49a6a"/>
+                    <path d="M241 188 Q243 174 255 172 Q267 174 269 188 Q264 180 255 180 Q246 180 241 188 Z" fill="#1a1a10"/>
+                    <!-- Грустное лицо -->
+                    <ellipse cx="250" cy="190" rx="2" ry="2.5" fill="#2a2a4a"/>
+                    <ellipse cx="260" cy="190" rx="2" ry="2.5" fill="#2a2a4a"/>
+                    <path d="M250 198 Q255 195 260 198" stroke="#8a5a3a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+                </g>
+                <!-- Лужи на земле -->
+                <ellipse cx="260" cy="250" rx="30" ry="4" fill="#2a2a3a" opacity="0.5"/>
+                <ellipse cx="100" cy="240" rx="20" ry="3" fill="#2a2a3a" opacity="0.4"/>
+            </svg>
+        </div>
         <div class="text-box">
             <div class="narrative fade-in">
                 Но в конце осени в районе стало неспокойно. По вечерам у соседних домов собирались компании. Кто-то кого-то пугал. Кто-то кому-то угрожал.<br><br>
@@ -119,7 +618,85 @@
         </div>
     </div>
 
+    <!-- СЦЕНА 4: Они пришли — трое в ресторане -->
     <div class="scene" id="scene4">
+        <div class="scene-illustration">
+            <svg viewBox="0 0 520 260" xmlns="http://www.w3.org/2000/svg">
+                <rect width="520" height="260" fill="#1f1510"/>
+                <rect y="180" width="520" height="80" fill="#2a1a10"/>
+                <!-- Опрокинутый стол -->
+                <rect x="100" y="210" width="120" height="8" rx="2" fill="#6a4a2a" transform="rotate(-15 160 214)"/>
+                <rect x="150" y="225" width="6" height="30" fill="#4a3020" transform="rotate(-15 153 240)"/>
+                <!-- Разбитая тарелка -->
+                <ellipse cx="180" cy="240" rx="15" ry="5" fill="#a8a090" opacity="0.6"/>
+                <path d="M170 240 L175 244 M185 238 L190 242" stroke="#a8a090" stroke-width="1.5"/>
+                <!-- Пятно (суп) -->
+                <ellipse cx="220" cy="245" rx="25" ry="6" fill="#5a1a1a" opacity="0.6"/>
+                <!-- Трое хулиганов (силуэты с угрожающими позами) -->
+                <!-- Хулиган 1 (левый) -->
+                <g class="svg-thug-sway">
+                    <path d="M80 260 L80 195 Q80 175 100 175 L120 175 Q140 175 140 195 L140 260 Z" fill="#2a1a1a"/>
+                    <ellipse cx="92" cy="195" rx="8" ry="12" fill="#2a1a1a"/>
+                    <ellipse cx="128" cy="195" rx="8" ry="12" fill="#2a1a1a"/>
+                    <rect x="100" y="155" width="20" height="20" fill="#7a5a3a"/>
+                    <ellipse cx="110" cy="145" rx="18" ry="20" fill="#7a5a3a"/>
+                    <path d="M92 140 Q94 122 110 120 Q126 122 128 140 Q122 130 110 130 Q98 130 92 140 Z" fill="#1a0a0a"/>
+                    <!-- Злые глаза -->
+                    <ellipse cx="103" cy="143" rx="2.5" ry="2" fill="#e0e0e0"/>
+                    <ellipse cx="117" cy="143" rx="2.5" ry="2" fill="#e0e0e0"/>
+                    <circle cx="103" cy="143" r="1.2" fill="#c00"/>
+                    <circle cx="117" cy="143" r="1.2" fill="#c00"/>
+                    <path d="M102 152 L118 150" stroke="#3a1a1a" stroke-width="2"/>
+                </g>
+                <!-- Хулиган 2 (центральный, самый крупный) -->
+                <g class="svg-thug-sway" style="animation-delay: 0.3s;">
+                    <path d="M230 260 L230 185 Q230 165 255 165 L285 165 Q310 165 310 185 L310 260 Z" fill="#1a1a1a"/>
+                    <ellipse cx="245" cy="190" rx="12" ry="16" fill="#1a1a1a"/>
+                    <ellipse cx="295" cy="190" rx="12" ry="16" fill="#1a1a1a"/>
+                    <rect x="255" y="140" width="25" height="28" fill="#6a4a3a"/>
+                    <ellipse cx="270" cy="125" rx="22" ry="24" fill="#6a4a3a"/>
+                    <path d="M248 118 Q250 98 270 96 Q290 98 292 118 Q284 106 270 106 Q256 106 248 118 Z" fill="#0a0a0a"/>
+                    <!-- Ухмылка -->
+                    <ellipse cx="260" cy="122" rx="3" ry="2.5" fill="#e0e0e0"/>
+                    <ellipse cx="280" cy="122" rx="3" ry="2.5" fill="#e0e0e0"/>
+                    <circle cx="260" cy="122" r="1.5" fill="#c00"/>
+                    <circle cx="280" cy="122" r="1.5" fill="#c00"/>
+                    <path d="M256 138 Q270 145 284 138" stroke="#3a1a1a" stroke-width="2.5" fill="none"/>
+                </g>
+                <!-- Хулиган 3 (правый) -->
+                <g class="svg-thug-sway" style="animation-delay: 0.6s;">
+                    <path d="M380 260 L380 195 Q380 175 400 175 L420 175 Q440 175 440 195 L440 260 Z" fill="#2a2a1a"/>
+                    <ellipse cx="392" cy="195" rx="8" ry="12" fill="#2a2a1a"/>
+                    <ellipse cx="428" cy="195" rx="8" ry="12" fill="#2a2a1a"/>
+                    <rect x="400" y="155" width="20" height="20" fill="#8a6a4a"/>
+                    <ellipse cx="410" cy="145" rx="18" ry="20" fill="#8a6a4a"/>
+                    <path d="M392 140 Q394 122 410 120 Q426 122 428 140 Q422 130 410 130 Q398 130 392 140 Z" fill="#1a1a0a"/>
+                    <ellipse cx="403" cy="143" rx="2.5" ry="2" fill="#e0e0e0"/>
+                    <ellipse cx="417" cy="143" rx="2.5" ry="2" fill="#e0e0e0"/>
+                    <circle cx="403" cy="143" r="1.2" fill="#c00"/>
+                    <circle cx="417" cy="143" r="1.2" fill="#c00"/>
+                    <path d="M402 152 L418 150" stroke="#3a1a0a" stroke-width="2"/>
+                </g>
+                <!-- Кирилл, прижатый к стене (маленький, справа) -->
+                <g class="svg-kirill-breathe">
+                    <rect x="470" y="215" width="28" height="45" fill="#3a5a8a"/>
+                    <ellipse cx="475" cy="225" rx="6" ry="10" fill="#4a6a9a"/>
+                    <ellipse cx="493" cy="225" rx="6" ry="10" fill="#4a6a9a"/>
+                    <rect x="479" y="200" width="10" height="18" fill="#c49a6a"/>
+                    <ellipse cx="484" cy="192" rx="13" ry="15" fill="#c49a6a"/>
+                    <path d="M471 188 Q473 174 484 172 Q495 174 497 188 Q492 180 484 180 Q476 180 471 188 Z" fill="#2a1a10"/>
+                    <!-- Испуганные глаза -->
+                    <ellipse cx="480" cy="190" rx="3" ry="3.5" fill="#fff"/>
+                    <ellipse cx="490" cy="190" rx="3" ry="3.5" fill="#fff"/>
+                    <circle cx="480" cy="190" r="1.5" fill="#2a2a4a"/>
+                    <circle cx="490" cy="190" r="1.5" fill="#2a2a4a"/>
+                    <!-- Рот открыт -->
+                    <ellipse cx="485" cy="198" rx="2.5" ry="3" fill="#3a1a1a"/>
+                </g>
+                <!-- Красная тревожная подсветка -->
+                <rect width="520" height="260" fill="#8a1a1a" opacity="0.08"/>
+            </svg>
+        </div>
         <div class="text-box">
             <div class="narrative fade-in">
                 Их было трое. Они вошли, сели за стол у окна и начали громко смеяться. Требовали «угощения». Кирилл принёс суп.<br><br>
@@ -131,6 +708,7 @@
         </div>
     </div>
 
+    <!-- СЦЕНА 5: Мини-игра -->
     <div class="scene" id="chaseScene">
         <div class="chase-hud">
             <div>
@@ -146,7 +724,71 @@
         <div class="chase-hint" id="chaseHint">Веди палец вверх-вниз — Кирилл бежит за ним. В стены врезаться нельзя: он остановится, а погоня приблизится. Обходи!</div>
     </div>
 
+    <!-- СЦЕНА 6: Побег удался — гараж, рассвет -->
     <div class="scene" id="scene6">
+        <div class="scene-illustration">
+            <svg viewBox="0 0 520 260" xmlns="http://www.w3.org/2000/svg">
+                <rect width="520" height="260" fill="#1a1a24"/>
+                <!-- Рассветное небо -->
+                <defs>
+                    <linearGradient id="dawnGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#2a2a4a"/>
+                        <stop offset="50%" stop-color="#4a3a4a"/>
+                        <stop offset="100%" stop-color="#8a6a4a"/>
+                    </linearGradient>
+                </defs>
+                <rect width="520" height="160" fill="url(#dawnGrad)"/>
+                <!-- Солнце встаёт -->
+                <circle cx="380" cy="140" r="25" fill="#e8a86a" opacity="0.7"/>
+                <circle cx="380" cy="140" r="40" fill="#e8a86a" opacity="0.15"/>
+                <!-- Облака -->
+                <ellipse cx="120" cy="50" rx="60" ry="12" fill="#4a4a6a" opacity="0.4"/>
+                <ellipse cx="400" cy="70" rx="50" ry="10" fill="#4a4a6a" opacity="0.3"/>
+                <!-- Земля -->
+                <rect y="160" width="520" height="100" fill="#1a1510"/>
+                <!-- Гараж -->
+                <rect x="60" y="130" width="180" height="130" fill="#3a3028"/>
+                <rect x="60" y="130" width="180" height="15" fill="#2a2018"/>
+                <!-- Ворота гаража -->
+                <rect x="90" y="160" width="120" height="100" fill="#2a2420"/>
+                <line x1="90" y1="180" x2="210" y2="180" stroke="#1a1410" stroke-width="2"/>
+                <line x1="90" y1="200" x2="210" y2="200" stroke="#1a1410" stroke-width="2"/>
+                <line x1="90" y1="220" x2="210" y2="220" stroke="#1a1410" stroke-width="2"/>
+                <line x1="90" y1="240" x2="210" y2="240" stroke="#1a1410" stroke-width="2"/>
+                <!-- Ржавчина -->
+                <circle cx="120" cy="190" r="4" fill="#5a3a2a" opacity="0.4"/>
+                <circle cx="180" cy="210" r="3" fill="#5a3a2a" opacity="0.4"/>
+                <!-- Кирилл у стены гаража -->
+                <g class="svg-kirill-breathe">
+                    <rect x="260" y="175" width="32" height="50" fill="#3a5a8a"/>
+                    <ellipse cx="248" cy="185" rx="7" ry="11" fill="#4a6a9a"/>
+                    <ellipse cx="304" cy="185" rx="7" ry="11" fill="#4a6a9a"/>
+                    <rect x="271" y="158" width="10" height="20" fill="#c49a6a"/>
+                    <ellipse cx="276" cy="148" rx="15" ry="17" fill="#c49a6a"/>
+                    <path d="M261 143 Q263 127 276 125 Q289 127 291 143 Q285 133 276 133 Q267 133 261 143 Z" fill="#2a1a10"/>
+                    <!-- Глаза закрыты, облегчение -->
+                    <path d="M267 148 Q271 145 275 148" stroke="#2a2a4a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+                    <path d="M277 148 Q281 145 285 148" stroke="#2a2a4a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+                    <!-- Улыбка облегчения -->
+                    <path d="M270 158 Q276 163 282 158" stroke="#8a5a3a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                    <!-- Рука на груди (дышит тяжело) -->
+                    <path d="M300 175 Q305 185 298 195" stroke="#4a6a9a" stroke-width="6" fill="none" stroke-linecap="round"/>
+                </g>
+                <!-- Тень Кирилла -->
+                <ellipse cx="276" cy="228" rx="30" ry="5" fill="#000" opacity="0.4"/>
+                <!-- Забор -->
+                <rect x="380" y="180" width="140" height="6" fill="#3a2a1a"/>
+                <rect x="390" y="186" width="4" height="60" fill="#3a2a1a"/>
+                <rect x="420" y="186" width="4" height="60" fill="#3a2a1a"/>
+                <rect x="450" y="186" width="4" height="60" fill="#3a2a1a"/>
+                <rect x="480" y="186" width="4" height="60" fill="#3a2a1a"/>
+                <rect x="510" y="186" width="4" height="60" fill="#3a2a1a"/>
+                <rect x="380" y="215" width="140" height="6" fill="#3a2a1a"/>
+                <!-- Птицы в небе -->
+                <path d="M150 40 Q155 35 160 40 Q165 35 170 40" stroke="#1a1a2a" stroke-width="1.5" fill="none"/>
+                <path d="M200 55 Q205 50 210 55 Q215 50 220 55" stroke="#1a1a2a" stroke-width="1.5" fill="none"/>
+            </svg>
+        </div>
         <div class="text-box">
             <div class="narrative fade-in">
                 Кирилл выбежал через заднюю дверь. Переулки, заборы, чужие дворы.<br><br>
@@ -157,7 +799,63 @@
         </div>
     </div>
 
+    <!-- СЦЕНА 7: Возвращение — разгромленный ресторан, мама -->
     <div class="scene" id="scene7">
+        <div class="scene-illustration">
+            <svg viewBox="0 0 520 260" xmlns="http://www.w3.org/2000/svg">
+                <rect width="520" height="260" fill="#1f1812"/>
+                <rect y="180" width="520" height="80" fill="#2a1a10"/>
+                <!-- Разбитое окно -->
+                <rect x="360" y="30" width="110" height="90" rx="4" fill="#15151a" stroke="#5a3a22" stroke-width="4"/>
+                <line x1="415" y1="30" x2="415" y2="120" stroke="#5a3a22" stroke-width="3"/>
+                <line x1="360" y1="75" x2="470" y2="75" stroke="#5a3a22" stroke-width="3"/>
+                <!-- Трещина на окне -->
+                <path d="M380 50 L395 70 L385 85 L400 100" stroke="#3a3a4a" stroke-width="1.5" fill="none"/>
+                <!-- Перевёрнутые столы -->
+                <rect x="80" y="195" width="100" height="8" rx="2" fill="#6a4a2a" transform="rotate(-8 130 199)"/>
+                <rect x="90" y="210" width="6" height="30" fill="#4a3020" transform="rotate(-8 93 225)"/>
+                <rect x="200" y="200" width="90" height="8" rx="2" fill="#6a4a2a" transform="rotate(12 245 204)"/>
+                <!-- Разбитая посуда -->
+                <ellipse cx="180" cy="235" rx="12" ry="4" fill="#a8a090" opacity="0.5"/>
+                <ellipse cx="240" cy="240" rx="10" ry="3" fill="#a8a090" opacity="0.5"/>
+                <path d="M170 232 L175 236 M250 238 L253 241" stroke="#a8a090" stroke-width="1.5"/>
+                <!-- Сорванная скатерть на полу -->
+                <path d="M150 245 Q200 250 250 240 Q260 245 250 252 Q200 255 150 250 Z" fill="#e8d9b8" opacity="0.4"/>
+                <!-- Пятно -->
+                <ellipse cx="300" cy="245" rx="30" ry="6" fill="#5a1a1a" opacity="0.5"/>
+                <!-- Мама в дверях (силуэт) -->
+                <g>
+                    <rect x="420" y="140" width="60" height="120" fill="#2a1a10"/>
+                    <rect x="425" y="145" width="50" height="115" fill="#3a2a20"/>
+                    <!-- Силуэт мамы -->
+                    <path d="M435 260 L435 210 Q435 195 445 195 L465 195 Q475 195 475 210 L475 260 Z" fill="#5a4a6a"/>
+                    <rect x="447" y="180" width="16" height="18" fill="#a88a6a"/>
+                    <ellipse cx="455" cy="168" rx="17" ry="19" fill="#a88a6a"/>
+                    <path d="M438 163 Q440 148 455 146 Q470 148 472 163 Q466 153 455 153 Q444 153 438 163 Z" fill="#b8b0a0"/>
+                    <!-- Руки раскрыты для объятия -->
+                    <path d="M435 210 Q420 200 410 195" stroke="#5a4a6a" stroke-width="8" fill="none" stroke-linecap="round"/>
+                    <path d="M475 210 Q490 200 500 195" stroke="#5a4a6a" stroke-width="8" fill="none" stroke-linecap="round"/>
+                </g>
+                <!-- Кирилл входит (слева, усталый) -->
+                <g class="svg-kirill-breathe">
+                    <rect x="60" y="195" width="32" height="55" fill="#3a5a8a"/>
+                    <ellipse cx="48" cy="205" rx="7" ry="11" fill="#4a6a9a"/>
+                    <ellipse cx="104" cy="205" rx="7" ry="11" fill="#4a6a9a"/>
+                    <rect x="71" y="175" width="10" height="20" fill="#c49a6a"/>
+                    <ellipse cx="76" cy="165" rx="15" ry="17" fill="#c49a6a"/>
+                    <path d="M61 160 Q63 144 76 142 Q89 144 91 160 Q85 150 76 150 Q67 150 61 160 Z" fill="#2a1a10"/>
+                    <!-- Усталые глаза -->
+                    <ellipse cx="70" cy="165" rx="2.5" ry="3" fill="#2a2a4a"/>
+                    <ellipse cx="82" cy="165" rx="2.5" ry="3" fill="#2a2a4a"/>
+                    <!-- Грустная улыбка -->
+                    <path d="M70 175 Q76 178 82 175" stroke="#8a5a3a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+                    <!-- Синяк на щеке (маленький) -->
+                    <ellipse cx="88" cy="170" rx="3" ry="2" fill="#5a3a4a" opacity="0.5"/>
+                </g>
+                <!-- Свет из двери (тёплый) -->
+                <ellipse cx="450" cy="200" rx="80" ry="60" fill="#c9a96e" opacity="0.05"/>
+            </svg>
+        </div>
         <div class="text-box">
             <div class="narrative fade-in">
                 Он вернулся, когда стало светло. Разбитые тарелки, перевёрнутые столы, сорванная скатерть.<br><br>
@@ -168,7 +866,56 @@
         </div>
     </div>
 
+    <!-- СЦЕНА 8: Выбор -->
     <div class="scene" id="scene8">
+        <div class="scene-illustration">
+            <svg viewBox="0 0 520 260" xmlns="http://www.w3.org/2000/svg">
+                <rect width="520" height="260" fill="#14141a"/>
+                <!-- Два пути: тёмный слева, светлый справа -->
+                <path d="M0 260 L0 0 L240 0 L240 260 Z" fill="#0a0a10"/>
+                <path d="M280 260 L280 0 L520 0 L520 260 Z" fill="#1a2a1a"/>
+                <!-- Центральная линия -->
+                <line x1="260" y1="0" x2="260" y2="260" stroke="#3a3a3a" stroke-width="2" stroke-dasharray="6 6"/>
+                <!-- Левая дверь (уехать) -->
+                <g>
+                    <rect x="80" y="60" width="120" height="170" rx="8" fill="#1a1010" stroke="#6a3a3a" stroke-width="3"/>
+                    <rect x="90" y="70" width="100" height="150" rx="4" fill="#2a1a1a"/>
+                    <!-- Ручка -->
+                    <circle cx="180" cy="145" r="5" fill="#8a5a4a"/>
+                    <!-- Тусклый свет -->
+                    <ellipse cx="140" cy="160" rx="50" ry="40" fill="#8a3a3a" opacity="0.08" class="svg-door-glow"/>
+                    <!-- Надпись -->
+                    <text x="140" y="250" font-size="12" fill="#8a6a6a" text-anchor="middle" font-family="Georgia" font-style="italic">Закрыть и уехать</text>
+                </g>
+                <!-- Правая дверь (остаться) -->
+                <g>
+                    <rect x="320" y="60" width="120" height="170" rx="8" fill="#102010" stroke="#4a8a4a" stroke-width="3"/>
+                    <rect x="330" y="70" width="100" height="150" rx="4" fill="#1a2a1a"/>
+                    <!-- Ручка -->
+                    <circle cx="420" cy="145" r="5" fill="#6a9a5a"/>
+                    <!-- Яркий свет -->
+                    <ellipse cx="380" cy="160" rx="60" ry="50" fill="#8aba5a" opacity="0.12" class="svg-door-glow"/>
+                    <!-- Надпись -->
+                    <text x="380" y="250" font-size="12" fill="#7a9a6a" text-anchor="middle" font-family="Georgia" font-style="italic">Остаться и бороться</text>
+                </g>
+                <!-- Кирилл в центре, перед выбором -->
+                <g class="svg-kirill-breathe">
+                    <rect x="245" y="190" width="30" height="50" fill="#3a5a8a"/>
+                    <ellipse cx="233" cy="200" rx="6" ry="10" fill="#4a6a9a"/>
+                    <ellipse cx="287" cy="200" rx="6" ry="10" fill="#4a6a9a"/>
+                    <rect x="255" y="172" width="10" height="18" fill="#c49a6a"/>
+                    <ellipse cx="260" cy="162" rx="14" ry="16" fill="#c49a6a"/>
+                    <path d="M246 157 Q248 142 260 140 Q272 142 274 157 Q268 148 260 148 Q252 148 246 157 Z" fill="#2a1a10"/>
+                    <!-- Задумчивый взгляд -->
+                    <ellipse cx="254" cy="162" rx="2" ry="2.5" fill="#2a2a4a"/>
+                    <ellipse cx="266" cy="162" rx="2" ry="2.5" fill="#2a2a4a"/>
+                    <path d="M256 172 L264 172" stroke="#8a5a3a" stroke-width="1.5" stroke-linecap="round"/>
+                </g>
+                <!-- Стрелки-указатели -->
+                <path d="M140 30 L140 45 M135 40 L140 45 L145 40" stroke="#8a6a6a" stroke-width="2" fill="none"/>
+                <path d="M380 30 L380 45 M375 40 L380 45 L385 40" stroke="#7a9a6a" stroke-width="2" fill="none"/>
+            </svg>
+        </div>
         <div class="text-box">
             <div class="narrative fade-in">
                 Кирилл поставил столы на место. Помыл полы. Сварил борщ.<br><br>
@@ -180,7 +927,58 @@
         </div>
     </div>
 
+    <!-- Поймали -->
     <div class="scene" id="caughtScene">
+        <div class="scene-illustration">
+            <svg viewBox="0 0 520 260" xmlns="http://www.w3.org/2000/svg">
+                <rect width="520" height="260" fill="#0a0505"/>
+                <!-- Тупик -->
+                <path d="M0 0 L80 0 L80 200 L0 200 Z" fill="#1a1010"/>
+                <path d="M440 0 L520 0 L520 200 L440 200 Z" fill="#1a1010"/>
+                <path d="M80 0 L440 0 L440 50 L80 50 Z" fill="#1a1010"/>
+                <!-- Земля -->
+                <rect y="200" width="520" height="60" fill="#151010"/>
+                <!-- Лужа -->
+                <ellipse cx="260" cy="235" rx="60" ry="10" fill="#2a1a1a" opacity="0.6"/>
+                <!-- Красная подсветка -->
+                <rect width="520" height="260" fill="#8a1a1a" opacity="0.15"/>
+                <!-- Кирилл на земле -->
+                <g>
+                    <!-- Тело лежит -->
+                    <ellipse cx="260" cy="215" rx="35" ry="12" fill="#3a5a8a"/>
+                    <ellipse cx="220" cy="210" rx="7" ry="10" fill="#4a6a9a"/>
+                    <ellipse cx="300" cy="210" rx="7" ry="10" fill="#4a6a9a"/>
+                    <!-- Голова -->
+                    <ellipse cx="240" cy="205" rx="14" ry="16" fill="#c49a6a"/>
+                    <path d="M226 200 Q228 186 240 184 Q252 186 254 200 Q248 192 240 192 Q232 192 226 200 Z" fill="#2a1a10"/>
+                    <!-- Закрытые глаза -->
+                    <path d="M233 205 Q236 203 239 205" stroke="#2a2a4a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+                    <path d="M241 205 Q244 203 247 205" stroke="#2a2a4a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+                    <!-- Синяки -->
+                    <ellipse cx="250" cy="208" rx="4" ry="2.5" fill="#5a2a3a" opacity="0.7"/>
+                    <ellipse cx="235" cy="200" rx="3" ry="2" fill="#5a2a3a" opacity="0.6"/>
+                    <!-- Рот -->
+                    <path d="M234 215 L246 215" stroke="#5a3a3a" stroke-width="1.5" stroke-linecap="round"/>
+                </g>
+                <!-- Трое стоят над ним -->
+                <g opacity="0.85">
+                    <!-- Хулиган 1 -->
+                    <path d="M120 260 L120 200 Q120 185 135 185 L155 185 Q170 185 170 200 L170 260 Z" fill="#1a0a0a"/>
+                    <ellipse cx="138" cy="185" rx="18" ry="20" fill="#5a3a3a"/>
+                    <path d="M120 180 Q122 165 138 163 Q154 165 156 180 Q150 170 138 170 Q126 170 120 180 Z" fill="#0a0000"/>
+                    <!-- Хулиган 2 -->
+                    <path d="M220 260 L220 185 Q220 170 235 170 L265 170 Q280 170 280 185 L280 260 Z" fill="#0a0a0a"/>
+                    <ellipse cx="250" cy="170" rx="22" ry="24" fill="#4a2a2a"/>
+                    <path d="M228 162 Q230 142 250 140 Q270 142 272 162 Q264 150 250 150 Q236 150 228 162 Z" fill="#000"/>
+                    <!-- Хулиган 3 -->
+                    <path d="M340 260 L340 200 Q340 185 355 185 L375 185 Q390 185 390 200 L390 260 Z" fill="#1a0a0a"/>
+                    <ellipse cx="365" cy="185" rx="18" ry="20" fill="#6a4a3a"/>
+                    <path d="M347 180 Q349 165 365 163 Q381 165 383 180 Q377 170 365 170 Q353 170 347 180 Z" fill="#0a0000"/>
+                </g>
+                <!-- Красная пульсация -->
+                <rect width="520" height="260" fill="#c92a2a" opacity="0.15" class="svg-caught-pulse"/>
+            </svg>
+        </div>
         <div class="text-box">
             <div class="ending-title caught fade-in">Схватили</div>
             <div class="ending-text fade-in">
@@ -193,7 +991,50 @@
         </div>
     </div>
 
+    <!-- Плохая концовка -->
     <div class="scene" id="endingBad">
+        <div class="scene-illustration">
+            <svg viewBox="0 0 520 260" xmlns="http://www.w3.org/2000/svg">
+                <rect width="520" height="260" fill="#0a0a0f"/>
+                <!-- Серое небо -->
+                <rect width="520" height="150" fill="#1a1a20"/>
+                <!-- Дождь -->
+                <line x1="100" y1="20" x2="95" y2="50" stroke="#3a3a4a" stroke-width="1" class="svg-rain"/>
+                <line x1="200" y1="40" x2="195" y2="70" stroke="#3a3a4a" stroke-width="1" class="svg-rain" style="animation-delay:0.3s"/>
+                <line x1="320" y1="10" x2="315" y2="40" stroke="#3a3a4a" stroke-width="1" class="svg-rain" style="animation-delay:0.6s"/>
+                <line x1="420" y1="30" x2="415" y2="60" stroke="#3a3a4a" stroke-width="1" class="svg-rain" style="animation-delay:0.15s"/>
+                <!-- Пустой ресторан с закрытой дверью -->
+                <rect x="160" y="80" width="200" height="150" fill="#1a1510"/>
+                <rect x="160" y="80" width="200" height="12" fill="#0a0805"/>
+                <!-- Окно (тёмное) -->
+                <rect x="200" y="105" width="60" height="45" fill="#0a0a10" stroke="#3a2a1a" stroke-width="2"/>
+                <line x1="230" y1="105" x2="230" y2="150" stroke="#3a2a1a" stroke-width="1.5"/>
+                <rect x="290" y="105" width="50" height="45" fill="#0a0a10" stroke="#3a2a1a" stroke-width="2"/>
+                <!-- Дверь закрыта, с замком -->
+                <rect x="220" y="170" width="60" height="60" fill="#2a1a10"/>
+                <rect x="220" y="170" width="60" height="4" fill="#1a0a05"/>
+                <!-- Замок -->
+                <rect x="245" y="195" width="10" height="14" rx="2" fill="#5a4a3a"/>
+                <path d="M247 195 L247 190 Q250 186 253 190 L253 195" stroke="#5a4a3a" stroke-width="2" fill="none"/>
+                <!-- Табличка "Закрыто" -->
+                <rect x="235" y="225" width="50" height="14" rx="2" fill="#e8d9b8" opacity="0.5"/>
+                <text x="260" y="235" font-size="8" fill="#3a2a1a" text-anchor="middle" font-family="Georgia" font-weight="bold">ЗАКРЫТО</text>
+                <!-- Одинокая фигура вдалеке, уходит -->
+                <g opacity="0.6">
+                    <rect x="430" y="175" width="18" height="40" fill="#2a2a3a"/>
+                    <ellipse cx="439" cy="165" rx="10" ry="11" fill="#3a3a4a"/>
+                    <path d="M429 162 Q431 153 439 152 Q447 153 449 162 Q445 156 439 156 Q433 156 429 162 Z" fill="#1a1a2a"/>
+                    <!-- Чемодан -->
+                    <rect x="445" y="195" width="14" height="18" rx="2" fill="#4a3a2a"/>
+                    <path d="M448 195 L448 190 L456 190 L456 195" stroke="#4a3a2a" stroke-width="1.5" fill="none"/>
+                </g>
+                <!-- Лужи -->
+                <ellipse cx="180" cy="240" rx="40" ry="6" fill="#1a1a24" opacity="0.6"/>
+                <ellipse cx="380" cy="245" rx="30" ry="5" fill="#1a1a24" opacity="0.5"/>
+                <!-- Общая серость -->
+                <rect width="520" height="260" fill="#1a1a20" opacity="0.2"/>
+            </svg>
+        </div>
         <div class="text-box">
             <div class="ending-title bad fade-in">Тишина</div>
             <div class="ending-text fade-in">
@@ -206,7 +1047,78 @@
         </div>
     </div>
 
+    <!-- Хорошая концовка -->
     <div class="scene" id="endingGood">
+        <div class="scene-illustration">
+            <svg viewBox="0 0 520 260" xmlns="http://www.w3.org/2000/svg">
+                <rect width="520" height="260" fill="#1a2015"/>
+                <rect y="180" width="520" height="80" fill="#2a2a1a"/>
+                <!-- Тёплый вечерний свет -->
+                <ellipse cx="260" cy="80" rx="200" ry="100" fill="#e8c96a" opacity="0.08"/>
+                <!-- Окна горят -->
+                <rect x="40" y="40" width="90" height="70" rx="4" fill="#3a3a20" stroke="#6a5a3a" stroke-width="3"/>
+                <line x1="85" y1="40" x2="85" y2="110" stroke="#6a5a3a" stroke-width="2"/>
+                <line x1="40" y1="75" x2="130" y2="75" stroke="#6a5a3a" stroke-width="2"/>
+                <rect x="390" y="40" width="90" height="70" rx="4" fill="#3a3a20" stroke="#6a5a3a" stroke-width="3"/>
+                <line x1="435" y1="40" x2="435" y2="110" stroke="#6a5a3a" stroke-width="2"/>
+                <line x1="390" y1="75" x2="480" y2="75" stroke="#6a5a3a" stroke-width="2"/>
+                <!-- Ресторан (центральное здание) -->
+                <rect x="160" y="60" width="200" height="170" fill="#3a2a1e"/>
+                <rect x="160" y="60" width="200" height="14" fill="#2a1a10"/>
+                <!-- Вывеска "У Кирилла" -->
+                <rect x="190" y="80" width="140" height="26" rx="4" fill="#2a1a10" stroke="#c9a96e" stroke-width="1.5"/>
+                <text x="260" y="98" font-size="14" fill="#c9a96e" text-anchor="middle" font-family="Georgia" font-style="italic">У Кирилла</text>
+                <!-- Дверь открыта, свет льётся -->
+                <rect x="220" y="160" width="80" height="70" fill="#c9a96e" opacity="0.3"/>
+                <rect x="220" y="160" width="80" height="70" fill="none" stroke="#6a4a2a" stroke-width="3"/>
+                <path d="M220 160 L220 230 L200 230 L200 160 Z" fill="#5a3a2a"/>
+                <!-- Люди внутри (силуэты) -->
+                <circle cx="240" cy="195" r="8" fill="#3a2a1e"/>
+                <circle cx="260" cy="195" r="8" fill="#3a2a1e"/>
+                <circle cx="280" cy="195" r="8" fill="#3a2a1e"/>
+                <!-- Соседи у входа -->
+                <g opacity="0.9">
+                    <!-- Сосед 1 -->
+                    <ellipse cx="160" cy="230" rx="10" ry="12" fill="#4a3a2a"/>
+                    <ellipse cx="160" cy="218" rx="8" ry="9" fill="#a47a5a"/>
+                    <!-- Сосед 2 -->
+                    <ellipse cx="180" cy="235" rx="10" ry="12" fill="#3a4a3a"/>
+                    <ellipse cx="180" cy="223" rx="8" ry="9" fill="#b48a6a"/>
+                    <!-- Сосед 3 -->
+                    <ellipse cx="340" cy="235" rx="10" ry="12" fill="#4a3a4a"/>
+                    <ellipse cx="340" cy="223" rx="8" ry="9" fill="#8a6a5a"/>
+                    <!-- Сосед 4 -->
+                    <ellipse cx="360" cy="230" rx="10" ry="12" fill="#3a3a4a"/>
+                    <ellipse cx="360" cy="218" rx="8" ry="9" fill="#a47a6a"/>
+                </g>
+                <!-- Кирилл в дверях -->
+                <g class="svg-kirill-breathe">
+                    <rect x="250" y="175" width="20" height="55" fill="#3a5a8a"/>
+                    <ellipse cx="240" cy="185" rx="6" ry="10" fill="#4a6a9a"/>
+                    <ellipse cx="280" cy="185" rx="6" ry="10" fill="#4a6a9a"/>
+                    <path d="M252 175 L252 230 L268 230 L268 175 Q260 182 252 175 Z" fill="#e8d9b8" opacity="0.85"/>
+                    <rect x="255" y="155" width="10" height="20" fill="#c49a6a"/>
+                    <ellipse cx="260" cy="145" rx="14" ry="16" fill="#c49a6a"/>
+                    <path d="M246 140 Q248 125 260 123 Q272 125 274 140 Q268 132 260 132 Q252 132 246 140 Z" fill="#2a1a10"/>
+                    <!-- Счастливая улыбка -->
+                    <ellipse cx="254" cy="145" rx="2" ry="2.5" fill="#2a2a4a"/>
+                    <ellipse cx="266" cy="145" rx="2" ry="2.5" fill="#2a2a4a"/>
+                    <path d="M252 153 Q260 160 268 153" stroke="#8a5a3a" stroke-width="2" fill="none" stroke-linecap="round"/>
+                </g>
+                <!-- Фотография мамы на стене -->
+                <rect x="300" y="120" width="30" height="36" rx="2" fill="#2a1a10" stroke="#c9a96e" stroke-width="1.5"/>
+                <ellipse cx="315" cy="133" rx="10" ry="11" fill="#a88a6a"/>
+                <path d="M305 130 Q307 121 315 120 Q323 121 325 130 Q320 124 315 124 Q310 124 305 130 Z" fill="#b8b0a0"/>
+                <path d="M310 138 Q315 142 320 138" stroke="#8a5a3a" stroke-width="1.2" fill="none"/>
+                <!-- Подпись -->
+                <text x="315" y="165" font-size="6" fill="#c9a96e" text-anchor="middle" font-family="Georgia" font-style="italic">Здесь всегда накормят</text>
+                <!-- Тёплые огоньки -->
+                <circle cx="200" cy="60" r="2" fill="#e8c96a" opacity="0.6" class="svg-flicker"/>
+                <circle cx="320" cy="60" r="2" fill="#e8c96a" opacity="0.6" class="svg-flicker" style="animation-delay:0.5s"/>
+                <circle cx="140" cy="150" r="1.5" fill="#e8c96a" opacity="0.5" class="svg-flicker" style="animation-delay:1s"/>
+                <circle cx="380" cy="150" r="1.5" fill="#e8c96a" opacity="0.5" class="svg-flicker" style="animation-delay:0.8s"/>
+            </svg>
+        </div>
         <div class="text-box">
             <div class="ending-title good fade-in">У Кирилла</div>
             <div class="ending-text fade-in">
@@ -223,6 +1135,58 @@
 <script>
 (function() {
     'use strict';
+
+    var preloader = document.getElementById('preloader');
+    var progressFill = document.getElementById('progressFill');
+    var loaderStatus = document.getElementById('loaderStatus');
+    var gameEl = document.getElementById('game');
+
+    var loadingSteps = [
+        { pct: 12, text: 'Открываем двери ресторана…' },
+        { pct: 28, text: 'Ставим борщ на плиту…' },
+        { pct: 45, text: 'Зажигаем окна в переулках…' },
+        { pct: 62, text: 'Собираем погоню…' },
+        { pct: 78, text: 'Расставляем столы и стены…' },
+        { pct: 90, text: 'Пишем финалы…' },
+        { pct: 100, text: 'История готова.' }
+    ];
+
+    var currentStep = 0;
+    var loadingComplete = false;
+
+    function advanceLoading() {
+        if (currentStep >= loadingSteps.length) return;
+        var step = loadingSteps[currentStep];
+        progressFill.style.width = step.pct + '%';
+        loaderStatus.textContent = step.text;
+        currentStep++;
+        if (currentStep < loadingSteps.length) {
+            var delay = 320 + Math.random() * 380;
+            setTimeout(advanceLoading, delay);
+        } else {
+            loadingComplete = true;
+            setTimeout(finishLoading, 500);
+        }
+    }
+
+    function finishLoading() {
+        preloader.classList.add('hidden');
+        gameEl.style.visibility = 'visible';
+        setTimeout(function() {
+            if (preloader.parentNode) preloader.parentNode.removeChild(preloader);
+        }, 900);
+        goToScene(1);
+    }
+
+    setTimeout(advanceLoading, 200);
+
+    setTimeout(function() {
+        if (!loadingComplete) {
+            progressFill.style.width = '100%';
+            loaderStatus.textContent = 'Почти готово…';
+            setTimeout(finishLoading, 600);
+        }
+    }, 8000);
 
     var sceneIds = ['scene1','scene2','scene3','scene4','chaseScene','scene6','scene7','scene8','caughtScene','endingBad','endingGood'];
 
@@ -251,6 +1215,14 @@
             animNodes[i].style.animation = '';
         }
 
+        // Перезапуск анимации иллюстрации
+        var illu = el.querySelector('.scene-illustration');
+        if (illu) {
+            illu.style.animation = 'none';
+            void illu.offsetWidth;
+            illu.style.animation = '';
+        }
+
         if (target === 'chaseScene') {
             setTimeout(startChase, 80);
         }
@@ -276,6 +1248,12 @@
             void animNodes[i].offsetWidth;
             animNodes[i].style.animation = '';
         }
+        var illu = el.querySelector('.scene-illustration');
+        if (illu) {
+            illu.style.animation = 'none';
+            void illu.offsetWidth;
+            illu.style.animation = '';
+        }
     }
     window.ending = ending;
 
@@ -287,21 +1265,18 @@
     var chaseHint = document.getElementById('chaseHint');
 
     var W = 800, H = 500;
-    var FINISH_X = 2000;       // длина уровня в мировых координатах
+    var FINISH_X = 2000;
     var START_X = 120;
     var TOTAL_DISTANCE = 120;
 
-    // ---- Камера ----
-    // Кирилл всегда на экране на позиции CAMERA_ANCHOR_X
-    var CAMERA_ANCHOR_X = W * 0.3; // 30% от левого края
-    var cameraX = 0; // мировая координата, соответствующая левому краю экрана
+    var CAMERA_ANCHOR_X = W * 0.3;
+    var cameraX = 0;
 
     var active = false;
     var rafId = null;
     var lastTime = 0;
     var gameTime = 0;
 
-    // Игрок в МИРОВЫХ координатах
     var playerWorldX = START_X;
     var playerY = H / 2;
     var targetY = H / 2;
@@ -310,9 +1285,9 @@
     var playerBlocked = false;
     var blockedFeedback = 0;
 
-    var pursuers = [];   // мировые координаты
-    var obstacles = [];  // мировые координаты
-    var dust = [];       // мировые координаты
+    var pursuers = [];
+    var obstacles = [];
+    var dust = [];
 
     var caught = false;
     var caughtTimer = 0;
@@ -494,10 +1469,7 @@
             blockedFeedback = Math.max(0, blockedFeedback - dt * 2);
         }
 
-        // ---- Камера следует за игроком ----
-        // Камера плавно догоняет целевую позицию
         var targetCameraX = playerWorldX - CAMERA_ANCHOR_X;
-        // Ограничиваем камеру по границам мира
         var maxCameraX = FINISH_X - W + 200;
         targetCameraX = Math.max(0, Math.min(maxCameraX, targetCameraX));
         cameraX += (targetCameraX - cameraX) * Math.min(1, 8 * dt);
@@ -616,11 +1588,9 @@
         }
     }
 
-    // ---- Перевод мировых координат в экранные ----
     function sx(worldX) { return worldX - cameraX; }
 
     function draw() {
-        // Фон
         var bg = ctx.createLinearGradient(0, 0, 0, H);
         bg.addColorStop(0, '#15171a');
         bg.addColorStop(0.5, '#1e2024');
@@ -631,7 +1601,6 @@
         ctx.fillStyle = '#222428';
         ctx.fillRect(0, 60, W, H - 120);
 
-        // Полосы на земле (в мировых координатах, но со сдвигом камеры)
         ctx.strokeStyle = '#3a3d42';
         ctx.lineWidth = 2;
         for (var i = 0; i < 9; i++) {
@@ -642,12 +1611,10 @@
             ctx.stroke();
         }
 
-        // Стены переулка
         ctx.fillStyle = '#0e0f11';
         ctx.fillRect(0, 0, W, 60);
         ctx.fillRect(0, H - 60, W, 60);
 
-        // Окна — параллакс по камере
         for (var wi = 0; wi < 30; wi++) {
             var worldWX = (wi * 90) % (FINISH_X + 200);
             var wx = sx(worldWX);
@@ -658,11 +1625,9 @@
             ctx.fillRect(wx, H - 38, 22, 16);
         }
 
-        // Препятствия — мировые координаты → экранные
         for (var oi = 0; oi < obstacles.length; oi++) {
             var o = obstacles[oi];
             var ox = sx(o.x);
-            // Culling
             if (ox + o.w < -50 || ox > W + 50) continue;
 
             if (o.type === 'wall') {
@@ -699,7 +1664,6 @@
             }
         }
 
-        // Пыль
         for (var di = 0; di < dust.length; di++) {
             var d = dust[di];
             var dx = sx(d.x);
@@ -712,7 +1676,6 @@
         }
         ctx.globalAlpha = 1;
 
-        // Финишный флаг
         var screenFinish = sx(FINISH_X);
         if (screenFinish > -80 && screenFinish < W + 80) {
             ctx.fillStyle = '#6a8a4a';
@@ -726,7 +1689,6 @@
             ctx.fill();
         }
 
-        // Преследователи
         for (var pi = 0; pi < pursuers.length; pi++) {
             var p = pursuers[pi];
             var px = sx(p.x);
@@ -784,7 +1746,6 @@
             ctx.stroke();
         }
 
-        // Кирилл
         var kx = sx(playerWorldX);
         var ky = playerY;
         var kLeg = playerBlocked ? 0 : Math.sin(gameTime * 14) * 7;
@@ -873,14 +1834,12 @@
         ctx.lineTo(kx + 24 + kArm, ky + 12);
         ctx.stroke();
 
-        // Виньетка
         var vg = ctx.createRadialGradient(W/2, H/2, H*0.3, W/2, H/2, W*0.75);
         vg.addColorStop(0, 'rgba(0,0,0,0)');
         vg.addColorStop(1, 'rgba(0,0,0,0.55)');
         ctx.fillStyle = vg;
         ctx.fillRect(0, 0, W, H);
 
-        // Стрелка вправо у края экрана — подсказка «беги дальше»
         if (!caught && playerWorldX < FINISH_X - 100) {
             var arrowX = W - 40;
             var arrowY = H / 2;
@@ -915,4 +1874,4 @@
 })();
 </script>
 </body>
-</html>
+   </html>
