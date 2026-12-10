@@ -185,7 +185,7 @@
             <div class="ending-title caught fade-in">Схватили</div>
             <div class="ending-text fade-in">
                 Они догнали его в тупике. Трое. Кирилл успел ударить одного — но силы были не равны.<br><br>
-                Они били долго. По лицу, по рёбрам, по рукам. Он закрывал руками жопу и думал: «Только бы не в очко. Мама сказала — не давай портить очко».<br><br>
+                Они били долго. По лицу, по рёбрам, по рукам. Он закрывал голову и думал: «Только бы не лицо. Мама сказала — не давай портить лицо».<br><br>
                 Потом стало тихо. Он лежал на холодном асфальте и смотрел в небо. Оно было серым, как борщ, который он не доварил.<br><br>
                 <span style="color:#7a6f60; font-style:italic;">Он выжил. Но в ресторан больше не вернулся. А мама так и не узнала, что случилось той ночью.</span>
             </div>
@@ -287,16 +287,22 @@
     var chaseHint = document.getElementById('chaseHint');
 
     var W = 800, H = 500;
-    var FINISH_X = 1320;
+    var FINISH_X = 2000;       // длина уровня в мировых координатах
     var START_X = 120;
     var TOTAL_DISTANCE = 120;
+
+    // ---- Камера ----
+    // Кирилл всегда на экране на позиции CAMERA_ANCHOR_X
+    var CAMERA_ANCHOR_X = W * 0.3; // 30% от левого края
+    var cameraX = 0; // мировая координата, соответствующая левому краю экрана
 
     var active = false;
     var rafId = null;
     var lastTime = 0;
     var gameTime = 0;
 
-    var playerX = START_X;
+    // Игрок в МИРОВЫХ координатах
+    var playerWorldX = START_X;
     var playerY = H / 2;
     var targetY = H / 2;
     var pointerActive = false;
@@ -304,9 +310,9 @@
     var playerBlocked = false;
     var blockedFeedback = 0;
 
-    var pursuers = [];
-    var obstacles = [];
-    var dust = [];
+    var pursuers = [];   // мировые координаты
+    var obstacles = [];  // мировые координаты
+    var dust = [];       // мировые координаты
 
     var caught = false;
     var caughtTimer = 0;
@@ -314,7 +320,7 @@
 
     function buildLevel() {
         obstacles = [];
-        var wallXs = [280, 460, 640, 820, 1000, 1180];
+        var wallXs = [400, 700, 1000, 1300, 1600, 1900];
         for (var i = 0; i < wallXs.length; i++) {
             var wx = wallXs[i];
             var gapCenter = 110 + Math.random() * (H - 220);
@@ -322,8 +328,8 @@
             obstacles.push({ x: wx, y: 0, w: 28, h: gapCenter - gap/2, type: 'wall' });
             obstacles.push({ x: wx, y: gapCenter + gap/2, w: 28, h: H - (gapCenter + gap/2), type: 'wall' });
         }
-        for (var j = 0; j < 4; j++) {
-            var bx = 220 + Math.random() * 900;
+        for (var j = 0; j < 6; j++) {
+            var bx = 350 + Math.random() * 1500;
             var by = 90 + Math.random() * (H - 220);
             obstacles.push({ x: bx, y: by, w: 46, h: 46, type: 'box' });
         }
@@ -331,7 +337,7 @@
 
     function resetState() {
         gameTime = 0;
-        playerX = START_X;
+        playerWorldX = START_X;
         playerY = H / 2;
         targetY = H / 2;
         pointerActive = false;
@@ -341,12 +347,13 @@
         caught = false;
         caughtTimer = 0;
         caughtTransitionScheduled = false;
+        cameraX = playerWorldX - CAMERA_ANCHOR_X;
         buildLevel();
 
         pursuers = [];
         for (var i = 0; i < 3; i++) {
             pursuers.push({
-                x: 30 - i * 55,
+                x: START_X - 90 - i * 55,
                 y: H/2 + (Math.random() - 0.5) * 160,
                 phase: Math.random() * Math.PI * 2,
                 speedMult: 0.92 + Math.random() * 0.2
@@ -413,7 +420,7 @@
             caughtTimer += dt;
             for (var k = 0; k < pursuers.length; k++) {
                 var pc = pursuers[k];
-                var dxc = playerX - pc.x;
+                var dxc = playerWorldX - pc.x;
                 var dyc = playerY - pc.y;
                 var distc = Math.hypot(dxc, dyc);
                 if (distc > 1) {
@@ -422,7 +429,6 @@
                     pc.y += (dyc / distc) * sp;
                 }
             }
-            // Гарантированный переход через 1.2 секунды
             if (caughtTimer > 1.2 && !caughtTransitionScheduled) {
                 caughtTransitionScheduled = true;
                 stopChase();
@@ -434,7 +440,7 @@
         gameTime += dt;
         var baseSpeed = 130;
 
-        var nextX = playerX + baseSpeed * dt;
+        var nextWorldX = playerWorldX + baseSpeed * dt;
         var playerRadius = 16;
 
         if (pointerActive) {
@@ -442,7 +448,7 @@
             newY = Math.max(28, Math.min(H - 28, newY));
             var canMoveY = true;
             for (var i = 0; i < obstacles.length; i++) {
-                if (circleRectCollide(playerX, newY, playerRadius, obstacles[i])) {
+                if (circleRectCollide(playerWorldX, newY, playerRadius, obstacles[i])) {
                     canMoveY = false;
                     break;
                 }
@@ -456,7 +462,7 @@
                     if (testY < 28 || testY > H - 28) break;
                     var ok = true;
                     for (var i2 = 0; i2 < obstacles.length; i2++) {
-                        if (circleRectCollide(playerX, testY, playerRadius, obstacles[i2])) {
+                        if (circleRectCollide(playerWorldX, testY, playerRadius, obstacles[i2])) {
                             ok = false;
                             break;
                         }
@@ -470,14 +476,14 @@
 
         var canMoveX = true;
         for (var i3 = 0; i3 < obstacles.length; i3++) {
-            if (circleRectCollide(nextX, playerY, playerRadius, obstacles[i3])) {
+            if (circleRectCollide(nextWorldX, playerY, playerRadius, obstacles[i3])) {
                 canMoveX = false;
                 break;
             }
         }
 
         if (canMoveX) {
-            playerX = nextX;
+            playerWorldX = nextWorldX;
             playerBlocked = false;
         } else {
             playerBlocked = true;
@@ -488,7 +494,15 @@
             blockedFeedback = Math.max(0, blockedFeedback - dt * 2);
         }
 
-        var progress = Math.max(0, Math.min(1, (playerX - START_X) / (FINISH_X - START_X)));
+        // ---- Камера следует за игроком ----
+        // Камера плавно догоняет целевую позицию
+        var targetCameraX = playerWorldX - CAMERA_ANCHOR_X;
+        // Ограничиваем камеру по границам мира
+        var maxCameraX = FINISH_X - W + 200;
+        targetCameraX = Math.max(0, Math.min(maxCameraX, targetCameraX));
+        cameraX += (targetCameraX - cameraX) * Math.min(1, 8 * dt);
+
+        var progress = Math.max(0, Math.min(1, (playerWorldX - START_X) / (FINISH_X - START_X)));
         var distLeft = TOTAL_DISTANCE * (1 - progress);
         distanceDisplay.textContent = Math.ceil(distLeft) + ' м';
 
@@ -544,13 +558,13 @@
                 });
             }
 
-            var d = Math.hypot(p.x - playerX, p.y - playerY);
+            var d = Math.hypot(p.x - playerWorldX, p.y - playerY);
             if (d < minDist) minDist = d;
         }
 
         if (!playerBlocked && Math.random() < 0.45) {
             dust.push({
-                x: playerX - 20, y: playerY + (Math.random() - 0.5) * 22,
+                x: playerWorldX - 20, y: playerY + (Math.random() - 0.5) * 22,
                 vx: -60 - Math.random() * 50, vy: (Math.random() - 0.5) * 22,
                 life: 0.4 + Math.random() * 0.4, size: 3 + Math.random() * 6
             });
@@ -558,7 +572,7 @@
 
         if (playerBlocked && Math.random() < 0.5) {
             dust.push({
-                x: playerX + 16, y: playerY + (Math.random() - 0.5) * 20,
+                x: playerWorldX + 16, y: playerY + (Math.random() - 0.5) * 20,
                 vx: 40 + Math.random() * 60, vy: (Math.random() - 0.5) * 30,
                 life: 0.4, size: 2 + Math.random() * 4
             });
@@ -569,7 +583,7 @@
             d2.x += d2.vx * dt;
             d2.y += d2.vy * dt;
             d2.life -= dt;
-            if (d2.life <= 0 || d2.x < -60) dust.splice(n, 1);
+            if (d2.life <= 0 || d2.x < cameraX - 100) dust.splice(n, 1);
         }
 
         if (minDist < 55) {
@@ -602,7 +616,11 @@
         }
     }
 
+    // ---- Перевод мировых координат в экранные ----
+    function sx(worldX) { return worldX - cameraX; }
+
     function draw() {
+        // Фон
         var bg = ctx.createLinearGradient(0, 0, 0, H);
         bg.addColorStop(0, '#15171a');
         bg.addColorStop(0.5, '#1e2024');
@@ -613,6 +631,7 @@
         ctx.fillStyle = '#222428';
         ctx.fillRect(0, 60, W, H - 120);
 
+        // Полосы на земле (в мировых координатах, но со сдвигом камеры)
         ctx.strokeStyle = '#3a3d42';
         ctx.lineWidth = 2;
         for (var i = 0; i < 9; i++) {
@@ -623,66 +642,78 @@
             ctx.stroke();
         }
 
+        // Стены переулка
         ctx.fillStyle = '#0e0f11';
         ctx.fillRect(0, 0, W, 60);
         ctx.fillRect(0, H - 60, W, 60);
 
-        for (var wi = 0; wi < 22; wi++) {
-            var wx = ((wi * 90) - (playerX * 0.4)) % (W + 100);
-            if (wx < -50) wx += W + 100;
+        // Окна — параллакс по камере
+        for (var wi = 0; wi < 30; wi++) {
+            var worldWX = (wi * 90) % (FINISH_X + 200);
+            var wx = sx(worldWX);
+            if (wx < -60 || wx > W + 60) continue;
             ctx.fillStyle = Math.sin(wi * 3 + gameTime) > 0 ? '#3a3a20' : '#1a1a10';
             ctx.fillRect(wx, 22, 22, 16);
             ctx.fillStyle = Math.cos(wi * 2 + gameTime * 0.7) > 0 ? '#2a2a1a' : '#151510';
             ctx.fillRect(wx, H - 38, 22, 16);
         }
 
+        // Препятствия — мировые координаты → экранные
         for (var oi = 0; oi < obstacles.length; oi++) {
             var o = obstacles[oi];
+            var ox = sx(o.x);
+            // Culling
+            if (ox + o.w < -50 || ox > W + 50) continue;
+
             if (o.type === 'wall') {
                 var nearWall = false;
                 if (playerBlocked) {
-                    if (Math.abs(playerX + 16 - o.x) < 8 || Math.abs(playerX - 16 - (o.x + o.w)) < 8) {
+                    if (Math.abs(playerWorldX + 16 - o.x) < 10 || Math.abs(playerWorldX - 16 - (o.x + o.w)) < 10) {
                         nearWall = true;
                     }
                 }
                 ctx.fillStyle = nearWall ? '#5a3a2a' : '#2b2420';
-                ctx.fillRect(o.x, o.y, o.w, o.h);
+                ctx.fillRect(ox, o.y, o.w, o.h);
                 ctx.strokeStyle = nearWall ? '#8a5a3a' : '#3d332c';
                 ctx.lineWidth = 2;
-                ctx.strokeRect(o.x, o.y, o.w, o.h);
+                ctx.strokeRect(ox, o.y, o.w, o.h);
                 ctx.strokeStyle = '#3a3028';
                 for (var by = o.y + 18; by < o.y + o.h; by += 24) {
                     ctx.beginPath();
-                    ctx.moveTo(o.x, by);
-                    ctx.lineTo(o.x + o.w, by);
+                    ctx.moveTo(ox, by);
+                    ctx.lineTo(ox + o.w, by);
                     ctx.stroke();
                 }
             } else {
                 ctx.fillStyle = '#4a3a28';
-                ctx.fillRect(o.x, o.y, o.w, o.h);
+                ctx.fillRect(ox, o.y, o.w, o.h);
                 ctx.strokeStyle = '#6a5a40';
                 ctx.lineWidth = 2;
-                ctx.strokeRect(o.x, o.y, o.w, o.h);
+                ctx.strokeRect(ox, o.y, o.w, o.h);
                 ctx.beginPath();
-                ctx.moveTo(o.x, o.y);
-                ctx.lineTo(o.x + o.w, o.y + o.h);
-                ctx.moveTo(o.x + o.w, o.y);
-                ctx.lineTo(o.x, o.y + o.h);
+                ctx.moveTo(ox, o.y);
+                ctx.lineTo(ox + o.w, o.y + o.h);
+                ctx.moveTo(ox + o.w, o.y);
+                ctx.lineTo(ox, o.y + o.h);
                 ctx.stroke();
             }
         }
 
+        // Пыль
         for (var di = 0; di < dust.length; di++) {
             var d = dust[di];
+            var dx = sx(d.x);
+            if (dx < -30 || dx > W + 30) continue;
             ctx.globalAlpha = Math.max(0, Math.min(1, d.life * 1.5));
             ctx.fillStyle = '#6a6050';
             ctx.beginPath();
-            ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
+            ctx.arc(dx, d.y, d.size, 0, Math.PI * 2);
             ctx.fill();
         }
         ctx.globalAlpha = 1;
 
-        var screenFinish = FINISH_X - playerX + START_X;
+        // Финишный флаг
+        var screenFinish = sx(FINISH_X);
         if (screenFinish > -80 && screenFinish < W + 80) {
             ctx.fillStyle = '#6a8a4a';
             ctx.fillRect(screenFinish, 60, 6, H - 120);
@@ -695,61 +726,66 @@
             ctx.fill();
         }
 
+        // Преследователи
         for (var pi = 0; pi < pursuers.length; pi++) {
             var p = pursuers[pi];
+            var px = sx(p.x);
+            if (px < -60 || px > W + 60) continue;
+
             var legSwing = Math.sin(gameTime * 12 + p.phase) * 6;
             var armSwing = Math.cos(gameTime * 12 + p.phase) * 5;
 
             ctx.fillStyle = 'rgba(0,0,0,0.4)';
             ctx.beginPath();
-            ctx.ellipse(p.x, p.y + 22, 16, 6, 0, 0, Math.PI * 2);
+            ctx.ellipse(px, p.y + 22, 16, 6, 0, 0, Math.PI * 2);
             ctx.fill();
 
             ctx.fillStyle = '#5a3a2a';
             ctx.beginPath();
-            ctx.ellipse(p.x, p.y, 13, 19, 0, 0, Math.PI * 2);
+            ctx.ellipse(px, p.y, 13, 19, 0, 0, Math.PI * 2);
             ctx.fill();
 
             ctx.fillStyle = '#8a6a4a';
             ctx.beginPath();
-            ctx.arc(p.x, p.y - 22, 10, 0, Math.PI * 2);
+            ctx.arc(px, p.y - 22, 10, 0, Math.PI * 2);
             ctx.fill();
 
             ctx.fillStyle = '#e0e0e0';
             ctx.beginPath();
-            ctx.arc(p.x - 4, p.y - 24, 3, 0, Math.PI * 2);
+            ctx.arc(px - 4, p.y - 24, 3, 0, Math.PI * 2);
             ctx.fill();
             ctx.beginPath();
-            ctx.arc(p.x + 4, p.y - 24, 3, 0, Math.PI * 2);
+            ctx.arc(px + 4, p.y - 24, 3, 0, Math.PI * 2);
             ctx.fill();
             ctx.fillStyle = '#c00';
             ctx.beginPath();
-            ctx.arc(p.x - 4, p.y - 24, 1.5, 0, Math.PI * 2);
+            ctx.arc(px - 4, p.y - 24, 1.5, 0, Math.PI * 2);
             ctx.fill();
             ctx.beginPath();
-            ctx.arc(p.x + 4, p.y - 24, 1.5, 0, Math.PI * 2);
+            ctx.arc(px + 4, p.y - 24, 1.5, 0, Math.PI * 2);
             ctx.fill();
 
             ctx.strokeStyle = '#8a6a4a';
             ctx.lineWidth = 5;
             ctx.beginPath();
-            ctx.moveTo(p.x - 10, p.y - 4);
-            ctx.lineTo(p.x - 20, p.y + 6 + armSwing);
-            ctx.moveTo(p.x + 10, p.y - 4);
-            ctx.lineTo(p.x + 20, p.y + 6 - armSwing);
+            ctx.moveTo(px - 10, p.y - 4);
+            ctx.lineTo(px - 20, p.y + 6 + armSwing);
+            ctx.moveTo(px + 10, p.y - 4);
+            ctx.lineTo(px + 20, p.y + 6 - armSwing);
             ctx.stroke();
 
             ctx.strokeStyle = '#5a3a2a';
             ctx.lineWidth = 6;
             ctx.beginPath();
-            ctx.moveTo(p.x - 6, p.y + 18);
-            ctx.lineTo(p.x - 10 + legSwing, p.y + 34);
-            ctx.moveTo(p.x + 6, p.y + 18);
-            ctx.lineTo(p.x + 10 - legSwing, p.y + 34);
+            ctx.moveTo(px - 6, p.y + 18);
+            ctx.lineTo(px - 10 + legSwing, p.y + 34);
+            ctx.moveTo(px + 6, p.y + 18);
+            ctx.lineTo(px + 10 - legSwing, p.y + 34);
             ctx.stroke();
         }
 
-        var kx = playerX;
+        // Кирилл
+        var kx = sx(playerWorldX);
         var ky = playerY;
         var kLeg = playerBlocked ? 0 : Math.sin(gameTime * 14) * 7;
         var kArm = playerBlocked ? 0 : Math.cos(gameTime * 14) * 5;
@@ -837,11 +873,28 @@
         ctx.lineTo(kx + 24 + kArm, ky + 12);
         ctx.stroke();
 
+        // Виньетка
         var vg = ctx.createRadialGradient(W/2, H/2, H*0.3, W/2, H/2, W*0.75);
         vg.addColorStop(0, 'rgba(0,0,0,0)');
         vg.addColorStop(1, 'rgba(0,0,0,0.55)');
         ctx.fillStyle = vg;
         ctx.fillRect(0, 0, W, H);
+
+        // Стрелка вправо у края экрана — подсказка «беги дальше»
+        if (!caught && playerWorldX < FINISH_X - 100) {
+            var arrowX = W - 40;
+            var arrowY = H / 2;
+            var pulse = 0.5 + 0.3 * Math.sin(gameTime * 6);
+            ctx.globalAlpha = pulse;
+            ctx.fillStyle = '#c9a96e';
+            ctx.beginPath();
+            ctx.moveTo(arrowX - 15, arrowY - 12);
+            ctx.lineTo(arrowX + 5, arrowY);
+            ctx.lineTo(arrowX - 15, arrowY + 12);
+            ctx.closePath();
+            ctx.fill();
+            ctx.globalAlpha = 1;
+        }
 
         if (caught) {
             ctx.fillStyle = 'rgba(150, 20, 20, ' + Math.min(0.5, caughtTimer) + ')';
@@ -854,7 +907,7 @@
         var dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
         lastTime = now;
         update(dt);
-        if (!active) return; // update мог остановить игру
+        if (!active) return;
         draw();
         rafId = requestAnimationFrame(loop);
     }
