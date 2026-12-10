@@ -1,533 +1,1242 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Свинопас: Жерех 10 кг</title>
-    <style>
-        * {
-            box-sizing: border-box;
-            user-select: none;
-            -webkit-tap-highlight-color: transparent;
-            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
-        }
-        body {
-            margin: 0;
-            min-height: 100vh;
-            background: linear-gradient(145deg, #1b4d3d 0%, #2d6a4f 100%);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            touch-action: pan-y;
-        }
-        .game-container {
-            width: 100%;
-            max-width: 420px;
-            margin: 0 auto;
-            background: #1a3b2f;
-            border-radius: 32px;
-            padding: 18px 14px 22px;
-            box-shadow: 0 20px 30px rgba(0,0,0,0.5), inset 0 0 20px #3d6b52;
-            border: 2px solid #b68b5c;
-        }
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: #2b4b3a;
-            padding: 8px 16px;
-            border-radius: 100px;
-            margin-bottom: 12px;
-            border: 2px solid #b68b5c;
-            box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
-        }
-        .hero-name {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            color: #f7e6b0;
-            font-weight: 800;
-            font-size: 1.1rem;
-            text-shadow: 2px 2px 0 #00000066;
-        }
-        .hero-name span {
-            background: #b68b5c;
-            border-radius: 50%;
-            width: 32px;
-            height: 32px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.4rem;
-            box-shadow: inset -2px -2px 5px #5e3e1e, inset 2px 2px 5px #f0d6a8;
-        }
-        .counter {
-            background: #1e2d25;
-            padding: 5px 16px;
-            border-radius: 40px;
-            color: #ffd966;
-            font-weight: bold;
-            font-size: 1.1rem;
-            border: 1px solid #ffd96688;
-            box-shadow: 0 0 10px #ffd96633;
-        }
-        .pond {
-            position: relative;
-            width: 100%;
-            aspect-ratio: 1 / 1.2;
-            background: radial-gradient(circle at 20% 30%, #2f7a5a, #0d3b2b);
-            border-radius: 50% 50% 45% 45% / 40% 40% 60% 60%;
-            overflow: hidden;
-            border: 6px solid #6b4f2b;
-            box-shadow: inset 0 0 60px #1f3d2e, 0 12px 20px #00000070;
-            cursor: pointer;
-            transition: transform 0.05s;
-            touch-action: none;
-        }
-        .pond:active {
-            transform: scale(0.99);
-        }
-        .fish {
-            position: absolute;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            filter: drop-shadow(0 6px 6px #00000088);
-            transition: transform 0.15s;
-            will-change: left, top;
-            pointer-events: none;
-            animation: float 2s infinite alternate ease-in-out;
-        }
-        @keyframes float {
-            from { transform: translateY(-4px); }
-            to { transform: translateY(4px); }
-        }
-        .fish-body {
-            font-size: 2.2rem;
-            line-height: 1;
-            text-shadow: 0 0 10px #ffffff70;
-        }
-        .fish-weight {
-            background: #f8eac7;
-            color: #2b2b2b;
-            font-size: 0.7rem;
-            font-weight: 900;
-            padding: 2px 6px;
-            border-radius: 30px;
-            margin-top: -4px;
-            border: 1px solid #9b7b4b;
-            white-space: nowrap;
-            box-shadow: 0 2px 0 #4a3a1f;
-        }
-        .fish-king .fish-body {
-            font-size: 2.8rem;
-            filter: drop-shadow(0 0 15px #ffd966) drop-shadow(0 0 5px #ffb347);
-        }
-        .fish-king .fish-weight {
-            background: #ffd966;
-            color: #3a2400;
-            border-color: #ffb347;
-            font-size: 0.8rem;
-            padding: 3px 8px;
-            box-shadow: 0 0 12px #ffd700;
-        }
-        .bubble {
-            position: absolute;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.2);
-            border: 1px solid #ffffff50;
-            pointer-events: none;
-        }
-        .message {
-            position: absolute;
-            top: 12px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: #2b1f0ee6;
-            color: #f7e6b0;
-            padding: 8px 24px;
-            border-radius: 40px;
-            font-weight: bold;
-            font-size: 1rem;
-            white-space: nowrap;
-            border: 1px solid #b68b5c;
-            box-shadow: 0 4px 10px black;
-            z-index: 20;
-            transition: opacity 0.2s;
-            pointer-events: none;
-            backdrop-filter: blur(3px);
-            letter-spacing: 0.5px;
-        }
-        .message.hidden {
-            opacity: 0;
-        }
-        .hint {
-            color: #b5d6c0;
-            text-align: center;
-            font-size: 0.85rem;
-            margin-top: 12px;
-            font-weight: 600;
-            text-shadow: 0 1px 3px black;
-            background: #1f3d2e;
-            padding: 8px 16px;
-            border-radius: 50px;
-            border: 1px solid #6d9b7e;
-            letter-spacing: 0.4px;
-        }
-        .hint b {
-            color: #ffd966;
-        }
-        .reset-btn {
-            background: #b68b5c;
-            border: none;
-            color: #1e2d25;
-            font-weight: 900;
-            font-size: 1rem;
-            padding: 10px 20px;
-            border-radius: 40px;
-            margin-top: 10px;
-            width: 100%;
-            cursor: pointer;
-            box-shadow: 0 6px 0 #6b4f2b, 0 6px 10px black;
-            transition: all 0.07s;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            border: 1px solid #f0d6a8;
-            touch-action: manipulation;
-        }
-        .reset-btn:active {
-            transform: translateY(5px);
-            box-shadow: 0 1px 0 #6b4f2b, 0 6px 10px black;
-        }
-        .fish-tail {
-            display: inline-block;
-            transform: scaleX(-1);
-        }
-        .score-pop {
-            position: absolute;
-            color: #ffd966;
-            font-weight: 900;
-            font-size: 1.3rem;
-            text-shadow: 0 0 10px black, 0 0 20px #ffb347;
-            pointer-events: none;
-            z-index: 100;
-            animation: popUp 0.7s forwards;
-            white-space: nowrap;
-        }
-        @keyframes popUp {
-            0% { opacity: 1; transform: translateY(0) scale(1); }
-            100% { opacity: 0; transform: translateY(-60px) scale(1.4); }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Свинопас, Майонезный Пёс, Кирилл, Витя Джеминай и Гиппогриф</title>
+<style>
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent;
+        font-family: 'Segoe UI', Roboto, system-ui, sans-serif; margin: 0; padding: 0; }
+    html, body {
+        height: 100%; width: 100%; overflow: hidden;
+        background: #0e0e14;
+        display: flex; justify-content: center; align-items: center;
+        touch-action: manipulation;
+    }
+    .game {
+        width: 100%; max-width: 430px; height: 100vh; max-height: 880px;
+        display: flex; flex-direction: column; position: relative;
+        background: #14141c; overflow: hidden;
+        box-shadow: 0 0 40px rgba(0,0,0,0.8);
+    }
+    .topbar {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 12px 14px; background: linear-gradient(180deg, #ff4747, #cc2b2b);
+        z-index: 30; flex-shrink: 0; gap: 8px;
+        box-shadow: 0 3px 10px #00000088;
+    }
+    .hero {
+        display: flex; align-items: center; gap: 6px; color: #fff;
+        font-weight: 800; font-size: 14px; text-shadow: 1px 1px 2px #00000088;
+    }
+    .hero .ava {
+        background: #ffd966; border-radius: 50%; width: 32px; height: 32px;
+        display: flex; align-items: center; justify-content: center; font-size: 18px;
+        box-shadow: inset -2px -2px 4px #b68b5c, inset 2px 2px 4px #fff3c4;
+    }
+    .wallet {
+        background: #1e1e2a; padding: 6px 12px; border-radius: 30px;
+        color: #4ade80; font-weight: 900; font-size: 14px;
+        border: 1px solid #4ade8055; white-space: nowrap;
+    }
+    .shop-tabs {
+        display: flex; background: #0e0e14; border-bottom: 2px solid #2a2a3a;
+        z-index: 29; flex-shrink: 0;
+    }
+    .shop-tab {
+        flex: 1; padding: 10px 4px; background: #14141c; border: none;
+        color: #6a7080; font-weight: 900; font-size: 10px; cursor: pointer;
+        text-transform: uppercase; letter-spacing: .3px; position: relative;
+        touch-action: manipulation; transition: all .15s;
+        border-bottom: 3px solid transparent;
+    }
+    .shop-tab .tab-emoji { font-size: 16px; display: block; margin-bottom: 2px; }
+    .shop-tab.active { color: #ffd966; background: #1e1e2a; }
+    .shop-tab.active.ali { border-bottom-color: #ff4747; }
+    .shop-tab.active.kirill { border-bottom-color: #ff9b6a; }
+    .shop-tab.active.tabor { border-bottom-color: #a855f7; }
+    .feed {
+        flex: 1; overflow-y: auto; overflow-x: hidden; padding: 12px 10px 130px;
+        scroll-behavior: smooth; -webkit-overflow-scrolling: touch;
+        background: linear-gradient(180deg, #1a1a24, #0e0e14);
+    }
+    .feed::-webkit-scrollbar { width: 0; }
+    .section-title {
+        color: #ffd966; font-size: 13px; font-weight: 800; text-transform: uppercase;
+        letter-spacing: 1px; margin: 4px 6px 10px; display: flex; align-items: center; gap: 6px;
+    }
+    .section-title.kirill-title { color: #ff9b6a; }
+    .section-title.tabor-title { color: #c084fc; }
+    .item {
+        background: #1e1e2a; border-radius: 16px; padding: 12px; margin-bottom: 10px;
+        display: flex; gap: 12px; align-items: center;
+        border: 2px solid #2a2a3a; transition: all .15s; position: relative;
+        overflow: hidden;
+    }
+    .item.kirill-item { border-color: #3a2a24; background: #221a18; }
+    .item.kirill-item.bought { border-color: #ff9b6a; background: #2a1e18; }
+    .item.tabor-item { border-color: #2a1a3a; background: #1a1424; }
+    .item.tabor-item.bought { border-color: #c084fc; background: #241a2e; }
+    .item.bought { border-color: #4ade80; background: #14261e; }
+    .item.bought::after {
+        content: '✓ КУПЛЕНО'; position: absolute; top: 8px; right: 8px;
+        background: #4ade80; color: #06263f; font-size: 9px; font-weight: 900;
+        padding: 2px 6px; border-radius: 10px;
+    }
+    .item.kirill-item.bought::after { background: #ff9b6a; color: #2b0d00; }
+    .item.tabor-item.bought::after { background: #c084fc; color: #2a1a3a; }
+    .item.bought .item-btn { display: none; }
+    .item-icon {
+        font-size: 40px; line-height: 1; flex-shrink: 0; width: 58px; height: 58px;
+        display: flex; align-items: center; justify-content: center;
+        background: #2a2a3a; border-radius: 14px;
+        filter: drop-shadow(0 2px 4px #00000066);
+    }
+    .item.kirill-item .item-icon { background: #332420; }
+    .item.tabor-item .item-icon { background: #2a1a3a; }
+    .item-info { flex: 1; min-width: 0; }
+    .item-name {
+        color: #fff; font-weight: 800; font-size: 14px; margin-bottom: 2px;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .item-desc { color: #9aa0b0; font-size: 11px; margin-bottom: 6px; line-height: 1.3; }
+    .item-price {
+        color: #ffd966; font-weight: 900; font-size: 15px; display: flex;
+        align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .item.kirill-item .item-price { color: #ff9b6a; }
+    .item.tabor-item .item-price { color: #c084fc; }
+    .item-price .bonus {
+        color: #4ade80; font-size: 10px; font-weight: 700;
+        background: #4ade8022; padding: 1px 6px; border-radius: 8px;
+    }
+    .item-btn {
+        background: linear-gradient(180deg, #ffd966, #e0a82e); border: none;
+        border-radius: 12px; padding: 9px 14px; font-weight: 900; font-size: 13px;
+        color: #2b1f0e; cursor: pointer; flex-shrink: 0; touch-action: manipulation;
+        box-shadow: 0 3px 0 #a07818; transition: all .07s;
+        text-transform: uppercase; letter-spacing: .5px;
+    }
+    .item.kirill-item .item-btn { background: linear-gradient(180deg, #ffb894, #d47a4b); box-shadow: 0 3px 0 #8a4a2b; }
+    .item.tabor-item .item-btn { background: linear-gradient(180deg, #d8b4fe, #a855f7); box-shadow: 0 3px 0 #6b21a8; color: #1a0a2e; }
+    .item-btn:active { transform: translateY(3px); box-shadow: 0 0 0 #a07818; }
+    .item-btn:disabled { opacity: .4; filter: grayscale(1); }
+
+    /* Нижняя панель — кнопки в столбик */
+    .bottom {
+        position: absolute; bottom: 0; left: 0; right: 0;
+        background: #14141c; padding: 8px 12px 10px;
+        border-top: 2px solid #ff4747; z-index: 30;
+        box-shadow: 0 -6px 20px #000000aa;
+        display: flex; flex-direction: column; gap: 6px;
+    }
+    .earn-btn {
+        width: 100%; padding: 12px 10px; border: none; border-radius: 12px;
+        font-size: 13px; font-weight: 900; text-transform: uppercase;
+        letter-spacing: .3px; color: #06263f; cursor: pointer;
+        background: linear-gradient(180deg, #ffe08a, #d4a84b);
+        box-shadow: 0 4px 0 #8a6a2b, 0 5px 10px #00000088;
+        transition: all .07s; touch-action: manipulation; line-height: 1.25;
+    }
+    .earn-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a6a2b; }
+    .earn-btn.shark {
+        background: linear-gradient(180deg, #7ad1ff, #2f8fd4);
+        box-shadow: 0 4px 0 #1a5f8f, 0 5px 10px #00000088; color: #06263f;
+    }
+    .income-line {
+        text-align: center; color: #4ade80; font-size: 10px; font-weight: 700;
+        text-shadow: 0 0 8px #4ade8055;
+    }
+
+    .toast {
+        position: absolute; top: 70px; left: 50%; transform: translateX(-50%);
+        background: #000000dd; color: #ffd966; font-weight: 800; font-size: 13px;
+        padding: 8px 18px; border-radius: 40px; border: 1px solid #ffd96688;
+        white-space: nowrap; z-index: 50; pointer-events: none;
+        backdrop-filter: blur(4px); transition: opacity .25s, transform .25s;
+        max-width: 90%; text-align: center; overflow: hidden; text-overflow: ellipsis;
+        box-shadow: 0 4px 16px #00000088;
+    }
+    .toast.hidden { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+    .toast.money { color: #4ade80; border-color: #4ade8088; }
+    .toast.kirill { color: #ff9b6a; border-color: #ff9b6a88; }
+    .toast.tabor { color: #c084fc; border-color: #c084fc88; }
+    .toast.shark { color: #7ad1ff; border-color: #7ad1ff88; }
+
+    /* ================= РЫБАЛКА ================= */
+    .fishing-fullscreen {
+        position: absolute; inset: 0; z-index: 100;
+        background: #000000; display: flex; flex-direction: column;
+        opacity: 0; pointer-events: none; transition: opacity .25s;
+        overflow: hidden;
+    }
+    .fishing-fullscreen.show { opacity: 1; pointer-events: auto; }
+    .fish-scene { flex: 1; position: relative; overflow: hidden; background: #0d3b2b; }
+    .fish-scene .sky {
+        position: absolute; top: 0; left: 0; right: 0; height: 34%;
+        background: linear-gradient(180deg, #6aa8c9, #9fcee0); z-index: 1;
+    }
+    .fish-scene .water {
+        position: absolute; top: 34%; left: 0; right: 0; bottom: 0;
+        background: linear-gradient(180deg, #2d8a63 0%, #0d3b2b 100%); z-index: 1;
+    }
+    .fish-scene .water::after {
+        content: ''; position: absolute; top: 0; left: 0; right: 0; height: 6px;
+        background: linear-gradient(90deg, transparent, #ffffff44, transparent);
+        animation: shimmer 3s infinite linear;
+    }
+    @keyframes shimmer { 0%{opacity:.3} 50%{opacity:.8} 100%{opacity:.3} }
+    .fish-angler {
+        position: absolute; bottom: 6%; left: 8%; z-index: 6;
+        text-align: center; transition: transform .2s;
+    }
+    .fish-angler .body { font-size: 54px; line-height: 1; filter: drop-shadow(0 4px 4px #00000088); }
+    .fish-angler .name {
+        background: #2b1f0ecc; color: #f7e6b0; font-size: 11px; font-weight: 800;
+        padding: 2px 8px; border-radius: 20px; border: 1px solid #b68b5c;
+        white-space: nowrap; margin-top: 2px;
+    }
+    .fish-rod {
+        position: absolute; bottom: 40%; left: 20%; z-index: 5;
+        width: 4px; height: 40%; background: linear-gradient(180deg, #8b5a2b, #5e3e1e);
+        transform-origin: bottom left; transform: rotate(35deg);
+        border-radius: 4px; transition: transform .3s; box-shadow: 2px 0 4px #00000066;
+    }
+    .fish-float {
+        position: absolute; z-index: 7; width: 18px; height: 30px;
+        transition: top .15s, left .15s; display: none;
+    }
+    .fish-float::before {
+        content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+        width: 8px; height: 18px; background: #ff4444; border-radius: 6px 6px 0 0;
+        box-shadow: 0 0 6px #ff000088;
+    }
+    .fish-float::after {
+        content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+        width: 10px; height: 14px; background: #ffffff; border-radius: 50% 50% 40% 40%;
+        border: 1px solid #999;
+    }
+    .fish-float.bite { animation: bite .35s infinite; }
+    @keyframes bite {
+        0%,100% { transform: translateY(0); }
+        50% { transform: translateY(10px); }
+    }
+    .fish-toast {
+        position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+        background: #000000cc; color: #ffd966; font-weight: 700; font-size: 14px;
+        padding: 8px 20px; border-radius: 40px; border: 1px solid #b68b5c;
+        white-space: nowrap; z-index: 40; pointer-events: none;
+        backdrop-filter: blur(3px); transition: opacity .2s; max-width: 92%;
+        text-align: center; overflow: hidden; text-overflow: ellipsis;
+    }
+    .fish-toast.hidden { opacity: 0; }
+    .fish-struggle {
+        position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+        width: 70%; max-width: 280px; height: 14px; background: #00000088;
+        border-radius: 20px; border: 1px solid #b68b5c; z-index: 20; overflow: hidden;
+        display: none;
+    }
+    .fish-struggle .fill {
+        height: 100%; width: 0%; background: linear-gradient(90deg, #ff9b6a, #ffd966);
+        border-radius: 20px; transition: width .1s;
+    }
+    .fish-struggle .label {
+        position: absolute; top: -20px; left: 0; right: 0; text-align: center;
+        font-size: 11px; color: #ffd966; font-weight: 800; text-shadow: 0 1px 2px #000;
+    }
+    .fish-bottom {
+        flex-shrink: 0; background: #1e3a2c; padding: 12px 14px 16px;
+        border-top: 3px solid #b68b5c; z-index: 30; box-shadow: 0 -6px 20px #00000066;
+    }
+    .fish-action-btn {
+        width: 100%; padding: 16px; border: none; border-radius: 16px;
+        font-size: 18px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px;
+        color: #14261e; cursor: pointer; touch-action: manipulation;
+        background: linear-gradient(180deg, #ffe08a, #d4a84b);
+        box-shadow: 0 6px 0 #8a6a2b, 0 8px 16px #00000066;
+        transition: all .07s; position: relative;
+    }
+    .fish-action-btn:active { transform: translateY(5px); box-shadow: 0 1px 0 #8a6a2b, 0 4px 10px #00000066; }
+    .fish-action-btn:disabled { opacity: .55; transform: translateY(4px); box-shadow: 0 2px 0 #8a6a2b; }
+    .fish-action-btn.cast { background: linear-gradient(180deg, #7ad1ff, #2f8fd4); box-shadow: 0 6px 0 #1a5f8f, 0 8px 16px #00000066; color: #06263f; }
+    .fish-action-btn.pull { background: linear-gradient(180deg, #ff9b6a, #e05a2f); box-shadow: 0 6px 0 #9c3414, 0 8px 16px #00000066; color: #2b0d00; }
+    .fish-hint { color: #b5d6c0; font-size: 12px; text-align: center; margin-top: 8px; font-weight: 600; }
+    .fish-back {
+        position: absolute; top: 10px; right: 10px; z-index: 60;
+        background: #00000088; border: 1px solid #b68b5c; color: #ffd966;
+        font-weight: 800; font-size: 12px; padding: 6px 14px; border-radius: 20px;
+        cursor: pointer; backdrop-filter: blur(3px); touch-action: manipulation;
+    }
+    .fish-result-overlay {
+        position: absolute; inset: 0; z-index: 110;
+        background: #000000dd; backdrop-filter: blur(6px);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 24px; opacity: 0; pointer-events: none; transition: opacity .3s;
+    }
+    .fish-result-overlay.show { opacity: 1; pointer-events: auto; }
+    .fish-result-card {
+        background: linear-gradient(180deg, #2b4b3a, #1a3b2f);
+        border: 3px solid #b68b5c; border-radius: 24px; padding: 24px 20px;
+        width: 100%; max-width: 340px; text-align: center;
+        box-shadow: 0 0 40px #ffd96633, 0 20px 40px #000;
+        transform: scale(.8); transition: transform .3s; position: relative;
+    }
+    .fish-result-overlay.show .fish-result-card { transform: scale(1); }
+    .fish-result-card .big-fish { font-size: 80px; line-height: 1; margin-bottom: 6px;
+        filter: drop-shadow(0 0 20px #ffd966); animation: bob 1.6s infinite ease-in-out; }
+    @keyframes bob { 0%,100%{transform:translateY(0) rotate(-3deg)} 50%{transform:translateY(-10px) rotate(3deg)} }
+    .fish-result-card .king-badge {
+        display: inline-block; background: #ffd966; color: #3a2400; font-weight: 900;
+        font-size: 12px; padding: 4px 12px; border-radius: 20px; margin-bottom: 8px;
+        box-shadow: 0 0 15px #ffd700;
+    }
+    .fish-result-card .fish-name { color: #f7e6b0; font-size: 22px; font-weight: 900; margin-bottom: 4px; }
+    .fish-result-card .fish-weight-big {
+        color: #ffd966; font-size: 40px; font-weight: 900; line-height: 1;
+        text-shadow: 0 0 20px #ffb347, 2px 2px 0 #000; margin: 8px 0 4px;
+    }
+    .fish-result-card .fish-desc { color: #b5d6c0; font-size: 13px; margin-bottom: 12px; font-style: italic; }
+    .fish-result-card .fish-money {
+        color: #4ade80; font-size: 24px; font-weight: 900; margin-bottom: 18px;
+        text-shadow: 0 0 15px #4ade8088;
+    }
+    .fish-result-card .ok-btn {
+        width: 100%; padding: 14px; border: none; border-radius: 14px;
+        background: linear-gradient(180deg, #7ad1ff, #2f8fd4); color: #06263f;
+        font-weight: 900; font-size: 16px; text-transform: uppercase; cursor: pointer;
+        box-shadow: 0 5px 0 #1a5f8f; touch-action: manipulation;
+    }
+    .fish-result-card .ok-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1a5f8f; }
+
+    /* ================= ПЛЯЖ (ГИППОГРИФ) ================= */
+    .beach-fullscreen {
+        position: absolute; inset: 0; z-index: 100;
+        background: #000000; display: flex; flex-direction: column;
+        opacity: 0; pointer-events: none; transition: opacity .25s;
+        overflow: hidden;
+    }
+    .beach-fullscreen.show { opacity: 1; pointer-events: auto; }
+    .beach-scene { flex: 1; position: relative; overflow: hidden; background: #f4d03f; }
+    .beach-sky {
+        position: absolute; top: 0; left: 0; right: 0; height: 38%;
+        background: linear-gradient(180deg, #4fc3f7 0%, #81d4fa 70%, #b3e5fc 100%);
+        z-index: 1;
+    }
+    .beach-sun {
+        position: absolute; top: 8%; right: 12%; width: 50px; height: 50px;
+        background: radial-gradient(circle, #fff59d, #ffb300);
+        border-radius: 50%; z-index: 2;
+        box-shadow: 0 0 40px #ffb300aa, 0 0 80px #ffb30055;
+        animation: sunPulse 3s infinite alternate;
+    }
+    @keyframes sunPulse { from { transform: scale(1); } to { transform: scale(1.1); } }
+    .beach-sand {
+        position: absolute; top: 38%; left: 0; right: 0; bottom: 0;
+        background: linear-gradient(180deg, #f4d03f 0%, #e0b83a 60%, #c9a033 100%);
+        z-index: 1;
+    }
+    .beach-sea {
+        position: absolute; top: 38%; left: 0; right: 0; height: 22%;
+        background: linear-gradient(180deg, #29b6f6 0%, #0288d1 100%);
+        z-index: 2;
+        overflow: hidden;
+    }
+    .beach-sea::after {
+        content: ''; position: absolute; top: 0; left: 0; right: 0; height: 8px;
+        background: linear-gradient(90deg, transparent, #ffffff88, transparent);
+        animation: waveShimmer 3s infinite linear;
+    }
+    @keyframes waveShimmer { 0%{opacity:.3} 50%{opacity:.9} 100%{opacity:.3} }
+    .beach-wave {
+        position: absolute; bottom: -2px; left: 0; right: 0; height: 10px;
+        background: repeating-linear-gradient(90deg, #ffffff44 0px, #ffffff44 8px, transparent 8px, transparent 16px);
+        animation: waveMove 2s infinite linear;
+    }
+    @keyframes waveMove { from { transform: translateX(0); } to { transform: translateX(16px); } }
+    .beach-angler {
+        position: absolute; bottom: 8%; left: 8%; z-index: 8;
+        text-align: center; transition: transform .2s;
+    }
+    .beach-angler .body {
+        font-size: 52px; line-height: 1; filter: drop-shadow(0 4px 4px #00000066);
+        transition: transform .15s;
+    }
+    .beach-angler.catch .body { transform: scale(1.3) rotate(-10deg); }
+    .beach-angler .name {
+        background: #8b5a2bdd; color: #fff; font-size: 11px; font-weight: 800;
+        padding: 2px 8px; border-radius: 20px; border: 1px solid #ffd966;
+        white-space: nowrap; margin-top: 2px;
+    }
+    .beach-angler .sub {
+        color: #8b5a2b; font-size: 9px; font-weight: 700; margin-top: 1px;
+        text-shadow: 0 1px 0 #fff;
+    }
+    .shark {
+        position: absolute; z-index: 5; font-size: 48px; line-height: 1;
+        filter: drop-shadow(0 4px 6px #00000088);
+        transition: transform .15s, opacity .3s;
+        cursor: pointer; touch-action: manipulation;
+        display: flex; flex-direction: column; align-items: center;
+        animation: sharkFloat 1.5s infinite alternate ease-in-out;
+    }
+    @keyframes sharkFloat {
+        from { transform: translateY(-3px) scaleX(-1); }
+        to { transform: translateY(3px) scaleX(-1); }
+    }
+    .shark .shark-label {
+        font-size: 9px; font-weight: 900; color: #fff; background: #000000aa;
+        padding: 1px 6px; border-radius: 8px; margin-top: -4px;
+        white-space: nowrap; border: 1px solid #7ad1ff88;
+    }
+    .shark.caught { transform: scale(0) rotate(30deg) !important; opacity: 0; }
+    .shark.gold {
+        filter: drop-shadow(0 0 15px #ffd700) drop-shadow(0 4px 6px #00000088);
+    }
+    .shark.gold .shark-label { background: #ffd966; color: #3a2400; border-color: #ffb347; }
+
+    .beach-toast {
+        position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+        background: #000000cc; color: #ffd966; font-weight: 700; font-size: 14px;
+        padding: 8px 20px; border-radius: 40px; border: 1px solid #b68b5c;
+        white-space: nowrap; z-index: 40; pointer-events: none;
+        backdrop-filter: blur(3px); transition: opacity .2s; max-width: 92%;
+        text-align: center; overflow: hidden; text-overflow: ellipsis;
+    }
+    .beach-toast.hidden { opacity: 0; }
+    .beach-back {
+        position: absolute; top: 10px; right: 10px; z-index: 60;
+        background: #00000088; border: 1px solid #b68b5c; color: #ffd966;
+        font-weight: 800; font-size: 12px; padding: 6px 14px; border-radius: 20px;
+        cursor: pointer; backdrop-filter: blur(3px); touch-action: manipulation;
+    }
+    .beach-bottom {
+        flex-shrink: 0; background: #1e3a2c; padding: 12px 14px 16px;
+        border-top: 3px solid #b68b5c; z-index: 30; box-shadow: 0 -6px 20px #00000066;
+    }
+    .beach-info {
+        color: #b5d6c0; font-size: 12px; text-align: center; margin-bottom: 8px;
+        font-weight: 600;
+    }
+    .beach-info b { color: #ffd966; }
+    .beach-action-btn {
+        width: 100%; padding: 16px; border: none; border-radius: 16px;
+        font-size: 18px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px;
+        color: #06263f; cursor: pointer; touch-action: manipulation;
+        background: linear-gradient(180deg, #7ad1ff, #2f8fd4);
+        box-shadow: 0 6px 0 #1a5f8f, 0 8px 16px #00000066;
+        transition: all .07s;
+    }
+    .beach-action-btn:active { transform: translateY(5px); box-shadow: 0 1px 0 #1a5f8f; }
+    .beach-action-btn:disabled { opacity: .55; transform: translateY(4px); box-shadow: 0 2px 0 #1a5f8f; }
+    .beach-action-btn.grab {
+        background: linear-gradient(180deg, #ff9b6a, #e05a2f);
+        box-shadow: 0 6px 0 #9c3414, 0 8px 16px #00000066; color: #2b0d00;
+    }
+    .beach-result-overlay {
+        position: absolute; inset: 0; z-index: 110;
+        background: #000000dd; backdrop-filter: blur(6px);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 24px; opacity: 0; pointer-events: none; transition: opacity .3s;
+    }
+    .beach-result-overlay.show { opacity: 1; pointer-events: auto; }
+    .beach-result-card {
+        background: linear-gradient(180deg, #2b4b3a, #1a3b2f);
+        border: 3px solid #b68b5c; border-radius: 24px; padding: 24px 20px;
+        width: 100%; max-width: 340px; text-align: center;
+        box-shadow: 0 0 40px #ffd96633, 0 20px 40px #000;
+        transform: scale(.8); transition: transform .3s; position: relative;
+    }
+    .beach-result-overlay.show .beach-result-card { transform: scale(1); }
+    .beach-result-card .big-shark { font-size: 80px; line-height: 1; margin-bottom: 6px;
+        filter: drop-shadow(0 0 20px #7ad1ff); animation: bob 1.6s infinite ease-in-out; }
+    .beach-result-card .king-badge {
+        display: inline-block; background: #ffd966; color: #3a2400; font-weight: 900;
+        font-size: 12px; padding: 4px 12px; border-radius: 20px; margin-bottom: 8px;
+        box-shadow: 0 0 15px #ffd700;
+    }
+    .beach-result-card .shark-name { color: #f7e6b0; font-size: 22px; font-weight: 900; margin-bottom: 4px; }
+    .beach-result-card .shark-weight-big {
+        color: #7ad1ff; font-size: 40px; font-weight: 900; line-height: 1;
+        text-shadow: 0 0 20px #2f8fd4, 2px 2px 0 #000; margin: 8px 0 4px;
+    }
+    .beach-result-card .shark-desc { color: #b5d6c0; font-size: 13px; margin-bottom: 12px; font-style: italic; }
+    .beach-result-card .shark-money {
+        color: #4ade80; font-size: 24px; font-weight: 900; margin-bottom: 18px;
+        text-shadow: 0 0 15px #4ade8088;
+    }
+    .beach-result-card .ok-btn {
+        width: 100%; padding: 14px; border: none; border-radius: 14px;
+        background: linear-gradient(180deg, #7ad1ff, #2f8fd4); color: #06263f;
+        font-weight: 900; font-size: 16px; text-transform: uppercase; cursor: pointer;
+        box-shadow: 0 5px 0 #1a5f8f; touch-action: manipulation;
+    }
+    .beach-result-card .ok-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1a5f8f; }
+</style>
 </head>
 <body>
-<div class="game-container">
-    <div class="header">
-        <div class="hero-name">
-            <span>🐗</span> Свинопас
+<div class="game">
+    <div class="topbar">
+        <div class="hero"><div class="ava">🐗</div> Свинопас</div>
+        <div class="wallet" id="wallet">0 ₽</div>
+    </div>
+
+    <div class="shop-tabs">
+        <button class="shop-tab ali active" id="tabAli">
+            <span class="tab-emoji">🛒</span>Алик
+        </button>
+        <button class="shop-tab kirill" id="tabKirill">
+            <span class="tab-emoji">🍲</span>Кирилл
+        </button>
+        <button class="shop-tab tabor" id="tabTabor">
+            <span class="tab-emoji">🎪</span>Табор
+        </button>
+    </div>
+
+    <div class="feed" id="feed">
+        <div class="section-title" id="sectionTitle">🔥 Рекомендации Алика</div>
+    </div>
+
+    <div class="bottom">
+        <button class="earn-btn" id="earnBtn">🐕 Пёс на рыбалку</button>
+        <button class="earn-btn shark" id="sharkBtn">🦅 Гиппогриф на акул</button>
+        <div class="income-line" id="incomeLine">Пассивный доход: 0 ₽/сек</div>
+    </div>
+
+    <div class="toast hidden" id="toast">Добро пожаловать!</div>
+
+    <!-- ================= РЫБАЛКА ================= -->
+    <div class="fishing-fullscreen" id="fishingFS">
+        <div class="fish-scene" id="fishScene">
+            <div class="sky"></div>
+            <div class="water"></div>
+            <div class="fish-angler" id="fishAngler">
+                <div class="body">🐕🥛</div>
+                <div class="name">Майонезный Пёс</div>
+            </div>
+            <div class="fish-rod" id="fishRod"></div>
+            <div class="fish-float" id="fishFloat"></div>
+            <div class="fish-toast hidden" id="fishToast">Забрось удочку!</div>
+            <div class="fish-struggle" id="fishStruggle">
+                <div class="label">Вываживай! Тапай по экрану</div>
+                <div class="fill" id="fishStruggleFill"></div>
+            </div>
+            <button class="fish-back" id="fishBack">✕ Назад</button>
         </div>
-        <div class="counter" id="totalWeight">0 кг</div>
+        <div class="fish-bottom">
+            <button class="fish-action-btn cast" id="fishActionBtn">🎣 Забросить</button>
+            <div class="fish-hint" id="fishHint">Нажми «Забросить», жди поклёвки, потом тапай по экрану</div>
+        </div>
+
+        <div class="fish-result-overlay" id="fishResultOverlay">
+            <div class="fish-result-card">
+                <div class="big-fish" id="fresEmoji">🐟</div>
+                <div class="king-badge" id="fresKingBadge" style="display:none;">👑 ТРОФЕЙ</div>
+                <div class="fish-name" id="fresName">Окунь</div>
+                <div class="fish-weight-big" id="fresWeight">0 кг</div>
+                <div class="fish-desc" id="fresDesc">Неплохой улов!</div>
+                <div class="fish-money" id="fresMoney">+0 ₽</div>
+                <button class="ok-btn" id="fresOkBtn">Забрать в садок</button>
+            </div>
+        </div>
     </div>
 
-    <div class="pond" id="pond">
-        <!-- Сюда динамически добавляются рыбы -->
-        <div class="message" id="message">Тапни по рыбе, чтобы подсечь!</div>
-        <div id="bubblesContainer"></div>
-    </div>
+    <!-- ================= ПЛЯЖ (ГИППОГРИФ) ================= -->
+    <div class="beach-fullscreen" id="beachFS">
+        <div class="beach-scene" id="beachScene">
+            <div class="beach-sky"></div>
+            <div class="beach-sun"></div>
+            <div class="beach-sea">
+                <div class="beach-wave"></div>
+            </div>
+            <div class="beach-sand"></div>
+            <div class="beach-angler" id="beachAngler">
+                <div class="body">🦅🐴</div>
+                <div class="name">Гиппогриф</div>
+                <div class="sub">ловит акул руками</div>
+            </div>
+            <div class="beach-toast hidden" id="beachToast">Акула плывёт! Приготовься!</div>
+            <button class="beach-back" id="beachBack">✕ Назад</button>
+        </div>
+        <div class="beach-bottom">
+            <div class="beach-info" id="beachInfo">Поймано акул: <b>0</b> | Тапни по акуле, чтобы схватить!</div>
+            <button class="beach-action-btn" id="beachActionBtn">🦈 Начать ловлю</button>
+        </div>
 
-    <div class="hint">
-        🎣 <b>Хвастайся!</b> Лови рыбу. Жерех на <b>10 кг</b> уже в пруду!
+        <div class="beach-result-overlay" id="beachResultOverlay">
+            <div class="beach-result-card">
+                <div class="big-shark" id="bresEmoji">🦈</div>
+                <div class="king-badge" id="bresKingBadge" style="display:none;">👑 МЕГАЛОДОН</div>
+                <div class="shark-name" id="bresName">Акула</div>
+                <div class="shark-weight-big" id="bresWeight">0 кг</div>
+                <div class="shark-desc" id="bresDesc">Поймана руками!</div>
+                <div class="shark-money" id="bresMoney">+0 ₽</div>
+                <button class="ok-btn" id="bresOkBtn">Отпустить (шутка, забрать)</button>
+            </div>
+        </div>
     </div>
-    <button class="reset-btn" id="resetBtn">🎣 Сбросить улов</button>
 </div>
 
 <script>
-    (function() {
-        // ----- КОНСТАНТЫ -----
-        const POND = document.getElementById('pond');
-        const TOTAL_WEIGHT_SPAN = document.getElementById('totalWeight');
-        const MESSAGE = document.getElementById('message');
-        const RESET_BTN = document.getElementById('resetBtn');
-        const BUBBLES_CONTAINER = document.getElementById('bubblesContainer');
+(function() {
+'use strict';
 
-        // Данные о рыбах: [эмодзи, мин.вес, макс.вес, редкость, цвет текста веса]
-        const FISH_TYPES = [
-            { emoji: '🐟', min: 0.2, max: 1.2, name: 'Окунь' },
-            { emoji: '🐠', min: 0.3, max: 1.8, name: 'Карась' },
-            { emoji: '🐡', min: 0.5, max: 2.5, name: 'Ёрш' },
-            { emoji: '🦈', min: 1.0, max: 3.5, name: 'Щука' },
-            { emoji: '🐳', min: 2.0, max: 6.0, name: 'Сом' },
-            // Король - Жерех 10 кг (спец)
-        ];
+function start() {
+    // ========== ЭЛЕМЕНТЫ ==========
+    const feed = document.getElementById('feed');
+    const sectionTitle = document.getElementById('sectionTitle');
+    const walletEl = document.getElementById('wallet');
+    const incomeLine = document.getElementById('incomeLine');
+    const earnBtn = document.getElementById('earnBtn');
+    const sharkBtn = document.getElementById('sharkBtn');
+    const toast = document.getElementById('toast');
+    const tabAli = document.getElementById('tabAli');
+    const tabKirill = document.getElementById('tabKirill');
+    const tabTabor = document.getElementById('tabTabor');
 
-        const KING_FISH = {
-            emoji: '🐟',
-            weight: 10.0,
-            name: 'Жерех',
-            isKing: true
-        };
+    const fishingFS = document.getElementById('fishingFS');
+    const fishScene = document.getElementById('fishScene');
+    const fishFloatEl = document.getElementById('fishFloat');
+    const fishRodEl = document.getElementById('fishRod');
+    const fishAnglerEl = document.getElementById('fishAngler');
+    const fishToast = document.getElementById('fishToast');
+    const fishActionBtn = document.getElementById('fishActionBtn');
+    const fishHint = document.getElementById('fishHint');
+    const fishStruggle = document.getElementById('fishStruggle');
+    const fishStruggleFill = document.getElementById('fishStruggleFill');
+    const fishResultOverlay = document.getElementById('fishResultOverlay');
+    const fresEmoji = document.getElementById('fresEmoji');
+    const fresName = document.getElementById('fresName');
+    const fresWeight = document.getElementById('fresWeight');
+    const fresDesc = document.getElementById('fresDesc');
+    const fresKingBadge = document.getElementById('fresKingBadge');
+    const fresMoney = document.getElementById('fresMoney');
+    const fresOkBtn = document.getElementById('fresOkBtn');
+    const fishBack = document.getElementById('fishBack');
 
-        // ----- СОСТОЯНИЕ -----
-        let totalWeight = 0;            // общий вес улова
-        let caughtFish = [];           // массив для хранения пойманных (не обязательно)
-        let fishIdCounter = 0;
-        let gameActive = true;
+    const beachFS = document.getElementById('beachFS');
+    const beachScene = document.getElementById('beachScene');
+    const beachAngler = document.getElementById('beachAngler');
+    const beachToast = document.getElementById('beachToast');
+    const beachInfo = document.getElementById('beachInfo');
+    const beachActionBtn = document.getElementById('beachActionBtn');
+    const beachBack = document.getElementById('beachBack');
+    const beachResultOverlay = document.getElementById('beachResultOverlay');
+    const bresEmoji = document.getElementById('bresEmoji');
+    const bresName = document.getElementById('bresName');
+    const bresWeight = document.getElementById('bresWeight');
+    const bresDesc = document.getElementById('bresDesc');
+    const bresKingBadge = document.getElementById('bresKingBadge');
+    const bresMoney = document.getElementById('bresMoney');
+    const bresOkBtn = document.getElementById('bresOkBtn');
 
-        // ----- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ -----
-        function formatWeight(kg) {
-            return kg.toFixed(1).replace('.0', '') + ' кг';
-        }
+    // ========== СОСТОЯНИЕ ==========
+    let money = 150;
+    let passiveIncome = 0;
+    let currentShop = 'ali';
+    const owned = new Set();
 
-        // Обновить счётчик
-        function updateTotalDisplay() {
-            TOTAL_WEIGHT_SPAN.textContent = formatWeight(totalWeight);
-        }
+    const ALI_ITEMS = [
+        { id:'cap',    emoji:'🧢', name:'Кепка с вентилятором', desc:'Ветровка для головы. Дует прямо в мозг.', price:299, income:1 },
+        { id:'jacket', emoji:'🧥', name:'Куртка с LED-подсветкой', desc:'Светишься как ёлка на дискотеке.', price:1499, income:4 },
+        { id:'socks',  emoji:'🧦', name:'Носки с подогревом', desc:'Греют ноги от USB. Зимой — спасение.', price:499, income:2 },
+        { id:'umbrella', emoji:'🌂', name:'Зонт с фонариком', desc:'Светит и защищает. Два в одном!', price:699, income:2 },
+        { id:'backpack', emoji:'🎒', name:'Рюкзак с колонкой', desc:'Идёшь — и гремит на весь район.', price:1899, income:5 },
+        { id:'watch',  emoji:'⌚', name:'Смарт-часы с шагомером', desc:'Считают шаги до холодильника.', price:2499, income:7 },
+        { id:'selfie', emoji:'📱', name:'Селфи-палка с кольцом', desc:'Светишься на фото как звезда.', price:899, income:3 },
+        { id:'robot',  emoji:'🤖', name:'Робот-пылесос-уборщик', desc:'Ездит, пугает кота, собирает пыль.', price:3999, income:11 },
+        { id:'drone',  emoji:'🚁', name:'Дрон с камерой', desc:'Летает над прудом, пугает рыбу.', price:5999, income:16 },
+        { id:'massage', emoji:'💆', name:'Массажёр для шеи', desc:'Электрический. Жужжит как пчела.', price:1299, income:4 },
+        { id:'led',    emoji:'💡', name:'Лампа-проектор звёзд', desc:'Ночью — как в планетарии. Днём — просто лампа.', price:799, income:3 },
+        { id:'thermo', emoji:'🌡️', name:'Термокружка с Bluetooth', desc:'Показывает температуру в приложении.', price:1199, income:3 },
+        { id:'speaker', emoji:'🔊', name:'Портативная колонка', desc:'Играет так, что соседи в восторге.', price:2199, income:6 },
+        { id:'ring',   emoji:'💍', name:'Кольцо-массажёр', desc:'Для пальцев. Алиэкспресс — сила.', price:399, income:1 },
+        { id:'chair',  emoji:'🪑', name:'Складной стул-рюкзак', desc:'Сел и пошёл. Революция в мире стульев.', price:999, income:3 },
+        { id:'mic',    emoji:'🎤', name:'Караоке-микрофон', desc:'Пой, Свинопас, пой! Соседи оценят.', price:1599, income:4 },
+        { id:'fan',    emoji:'🌀', name:'Настольный вентилятор-мышь', desc:'Мышь с обдувом. Рука не потеет!', price:699, income:2 },
+        { id:'mop',    emoji:'🧹', name:'Швабра с распылителем', desc:'Пшикает и трёт. Уборка — веселее.', price:599, income:2 },
+        { id:'crown',  emoji:'👑', name:'Золотая корона (бижутерия)', desc:'Для хвастовства. Свинопас — король!', price:9999, income:30 },
+        { id:'aquarium', emoji:'🐠', name:'Аквариум с подсветкой', desc:'Рыбки плавают, LED светит. Красота!', price:4599, income:13 },
+    ];
 
-        // Показать сообщение
-        function showMessage(text, duration = 1800) {
-            MESSAGE.textContent = text;
-            MESSAGE.classList.remove('hidden');
-            clearTimeout(window.messageTimeout);
-            window.messageTimeout = setTimeout(() => {
-                MESSAGE.classList.add('hidden');
-            }, duration);
-        }
+    const KIRILL_ITEMS = [
+        { id:'hedgehog', emoji:'🦔', name:'Ёж в глине (запечённый)', desc:'Классика. Глина сохраняет сок. Кирилл не ест, но продаёт.', price:349, income:2 },
+        { id:'pike_hedgehog', emoji:'🐟🦔', name:'Щука, фаршированная ежами', desc:'Два в одном: рыба и ежи. Хит сезона.', price:1899, income:8 },
+        { id:'mayo_soup', emoji:'🥣', name:'Суп из майонеза с сухарями', desc:'Майонезный Пёс одобряет. Кирилл — нет.', price:199, income:1 },
+        { id:'fried_ice', emoji:'🧊', name:'Жареный лёд в кляре', desc:'Горячий снаружи, холодный внутри. Парадокс.', price:249, income:1 },
+        { id:'pickle_jam', emoji:'🥒', name:'Варенье из огурцов с чесноком', desc:'На хлеб не намажешь, но Кирилл настаивает.', price:449, income:2 },
+        { id:'frog_cake', emoji:'🐸', name:'Торт «Лягушка в сметане»', desc:'Жаба недовольна, но торт вкусный. Наверное.', price:1299, income:5 },
+        { id:'beetroot_caviar', emoji:'🫐', name:'Икра из свёклы (чёрная)', desc:'Свёкла, соль, чёрный перец. Почти как настоящая.', price:899, income:3 },
+        { id:'fish_eyes', emoji:'👁️', name:'Заливное из рыбьих глаз', desc:'Смотрит на тебя. Моргает. Кирилл гордится.', price:1599, income:6 },
+        { id:'sock_cheese', emoji:'🧀', name:'Сыр, выдержанный в носке', desc:'Тот самый запах. Гурманы в восторге.', price:2499, income:10 },
+        { id:'mushroom_meat', emoji:'🍄', name:'Грибы, растущие на мясе', desc:'Кирилл вырастил сам. В погребе. Не спрашивай.', price:3299, income:14 },
+        { id:'worm_pate', emoji:'🪱', name:'Паштет из дождевых червей', desc:'Собирал лично. После дождя. С любовью.', price:799, income:3 },
+        { id:'turnip_honey', emoji:'🍯', name:'Мёд из репы', desc:'Пчёлы не участвовали. Кирилл сам придумал.', price:599, income:2 },
+        { id:'herring_smoothie', emoji:'🥤', name:'Смузи из селёдки и укропа', desc:'Полезно. Наверное. Пахнет как в бочке.', price:349, income:1 },
+        { id:'cheese_eyes', emoji:'🧀👁️', name:'Сыр с глазами (буквально)', desc:'Смотрит. Не мигает. Кирилл говорит — свежий.', price:2199, income:9 },
+        { id:'sauerkraut_icecream', emoji:'🍦', name:'Мороженое из квашеной капусты', desc:'Кисло, холодно, странно. Кирилл — гений?', price:459, income:2 },
+        { id:'toad_legs', emoji:'🐸', name:'Лапки жабы в майонезе', desc:'Майонезный Пёс помог. Кирилл не признаётся.', price:1899, income:7 },
+        { id:'borscht_jelly', emoji:'🍲', name:'Борщ-желе с хреном', desc:'Трясётся. Красный. Страшный. Вкусный?', price:699, income:3 },
+        { id:'crow_sausage', emoji:'🐦', name:'Колбаса из вороны (домашняя)', desc:'Ворона была недовольна. Колбаса — да.', price:1299, income:5 },
+        { id:'strawberry_lard', emoji:'🍓', name:'Сало с клубникой', desc:'Кирилл говорит — деликатес. Свинопас не верит.', price:899, income:3 },
+        { id:'golden_hedgehog', emoji:'🦔👑', name:'Золотой ёж в глине (VIP)', desc:'Тот же ёж, но позолоченный. Для хвастовства.', price:14999, income:45 },
+    ];
 
-        // Всплывающий текст при ловле
-        function showPopUp(text, x, y) {
-            const pop = document.createElement('div');
-            pop.className = 'score-pop';
-            pop.textContent = text;
-            pop.style.left = x + 'px';
-            pop.style.top = y + 'px';
-            POND.appendChild(pop);
-            setTimeout(() => pop.remove(), 700);
-        }
+    const TABOR_ITEMS = [
+        { id:'gold_ring', emoji:'💍', name:'Золотое кольцо (почти настоящее)', desc:'Витя Джеминай клянётся, что золото. Почти.', price:899, income:4 },
+        { id:'gold_chain', emoji:'⛓️', name:'Золотая цепь на шею', desc:'Толстая. Блестит. Витя говорит — 999 проба.', price:2499, income:10 },
+        { id:'carpet', emoji:'🧶', name:'Ковёр на стену (персидский)', desc:'Витя: «Настоящий, из Персии. Сосед делал».', price:3999, income:15 },
+        { id:'horse', emoji:'🐎', name:'Конь в яблоках (игрушечный)', desc:'Витя: «Настоящий конь! Просто маленький».', price:5999, income:22 },
+        { id:'guitar', emoji:'🎸', name:'Гитара для цыганских песен', desc:'Семь струн. Витя сыграет за доплату.', price:1999, income:8 },
+        { id:'cards', emoji:'🃏', name:'Карты для гадания', desc:'Витя погадает. Судьба — дело тёмное.', price:499, income:2 },
+        { id:'crystal_ball', emoji:'🔮', name:'Хрустальный шар (стеклянный)', desc:'Показывает будущее. Витя: «Ну, почти».', price:1299, income:6 },
+        { id:'bear', emoji:'🐻', name:'Медведь на поводке (плюшевый)', desc:'Витя: «Настоящий! Только спит».', price:4499, income:18 },
+        { id:'shawl', emoji:'🧣', name:'Цыганская шаль с кистями', desc:'Красная. Яркая. Витя одобряет.', price:799, income:3 },
+        { id:'boots', emoji:'👢', name:'Сапоги для плясок', desc:'Витя: «В них весь табор пляшет!»', price:1499, income:6 },
+        { id:'earring', emoji:'🪙', name:'Серьга в ухо (золотая)', desc:'Витя: «Настоящее золото! Почти».', price:599, income:2 },
+        { id:'samovar', emoji:'🫖', name:'Самовар (для чая и гаданий)', desc:'Витя: «Чай, гадание — всё в одном!»', price:2999, income:11 },
+        { id:'harmonica', emoji:'🎵', name:'Губная гармошка', desc:'Витя сыграет. За доплату. Много доплаты.', price:699, income:2 },
+        { id:'whip', emoji:'🪢', name:'Кнут для коня (декоративный)', desc:'Витя: «Для устрашения!» Конь — игрушечный.', price:399, income:1 },
+        { id:'ring_big', emoji:'💎', name:'Перстень с камнем (стекло)', desc:'Витя: «Бриллиант! Почти». Блестит ярко.', price:1899, income:7 },
+        { id:'tarot', emoji:'🔯', name:'Колода Таро (цыганская)', desc:'Витя: «Судьба! Всё скажет!» Карты — самодельные.', price:999, income:4 },
+        { id:'gold_tooth', emoji:'🦷', name:'Золотой зуб (накладка)', desc:'Витя: «Для солидности!» Свинопас носит.', price:1299, income:5 },
+        { id:'dress', emoji:'👗', name:'Цыганское платье (для Вити)', desc:'Витя: «Для плясок! Красиво же!»', price:2499, income:9 },
+        { id:'horseshoe', emoji:'🧲', name:'Подкова на счастье', desc:'Витя: «Настоящая! Счастье гарантирую!»', price:299, income:1 },
+        { id:'baron_crown', emoji:'👑🎪', name:'Корона цыганского барона', desc:'Витя: «Это корона моего отца! Теперь твоя!»', price:19999, income:60 },
+    ];
 
-        // Создать пузырьки (декор)
-        function createBubble() {
-            if (!gameActive) return;
-            const bubble = document.createElement('div');
-            bubble.className = 'bubble';
-            const size = 6 + Math.random() * 18;
-            bubble.style.width = size + 'px';
-            bubble.style.height = size + 'px';
-            bubble.style.left = Math.random() * 100 + '%';
-            bubble.style.bottom = '-20px';
-            bubble.style.opacity = 0.3 + Math.random() * 0.4;
-            bubble.style.animation = `bubbleUp ${1.5 + Math.random() * 2.5}s linear forwards`;
-            BUBBLES_CONTAINER.appendChild(bubble);
-            setTimeout(() => bubble.remove(), 3000);
-        }
-
-        // Добавляем стиль для анимации пузырьков динамически
-        const styleSheet = document.createElement("style");
-        styleSheet.textContent = `
-            @keyframes bubbleUp {
-                0% { transform: translateY(0) scale(1); opacity: 0.6; }
-                100% { transform: translateY(-500px) scale(1.2); opacity: 0; }
-            }
-        `;
-        document.head.appendChild(styleSheet);
-
-        // Создать и добавить рыбу в пруд
-        function spawnFish(forceKing = false) {
-            if (!gameActive) return;
-
-            // Ограничим количество рыб в пруду (не более 7)
-            const currentFishes = POND.querySelectorAll('.fish');
-            if (currentFishes.length > 7) {
-                // Удаляем самую старую (первую)
-                if (currentFishes[0]) currentFishes[0].remove();
-            }
-
-            let fishData;
-            if (forceKing || Math.random() < 0.08) {  // 8% шанс на жереха
-                fishData = { ...KING_FISH, isKing: true };
-            } else {
-                const type = FISH_TYPES[Math.floor(Math.random() * FISH_TYPES.length)];
-                const weight = parseFloat((type.min + Math.random() * (type.max - type.min)).toFixed(1));
-                fishData = {
-                    emoji: type.emoji,
-                    weight: weight,
-                    name: type.name,
-                    isKing: false
-                };
-            }
-
-            // Создаём DOM элемент рыбы
-            const fishEl = document.createElement('div');
-            fishEl.className = 'fish' + (fishData.isKing ? ' fish-king' : '');
-            fishEl.dataset.id = fishIdCounter++;
-            fishEl.dataset.weight = fishData.weight;
-            fishEl.dataset.isKing = fishData.isKing ? 'true' : 'false';
-            fishEl.dataset.name = fishData.name;
-
-            // Позиция (в процентах, чтобы адаптировалось)
-            const leftPercent = 10 + Math.random() * 75; // 10-85%
-            const topPercent = 15 + Math.random() * 70;  // 15-85%
-            fishEl.style.left = leftPercent + '%';
-            fishEl.style.top = topPercent + '%';
-
-            // Внутреннее содержимое
-            const bodySpan = document.createElement('div');
-            bodySpan.className = 'fish-body';
-            // Для короля добавим корону или особенность
-            bodySpan.textContent = fishData.emoji;
-            if (fishData.isKing) {
-                bodySpan.textContent = '🐟👑'; // Жерех с короной
-            }
-
-            const weightSpan = document.createElement('div');
-            weightSpan.className = 'fish-weight';
-            weightSpan.textContent = formatWeight(fishData.weight);
-
-            fishEl.appendChild(bodySpan);
-            fishEl.appendChild(weightSpan);
-
-            // Обработчик клика/тапа
-            fishEl.addEventListener('click', (e) => {
-                e.stopPropagation();
-                catchFish(fishEl);
-            });
-
-            POND.appendChild(fishEl);
-        }
-
-        // Поймать рыбу
-        function catchFish(fishElement) {
-            if (!gameActive) return;
-            if (fishElement.classList.contains('caught')) return;
-
-            const weight = parseFloat(fishElement.dataset.weight);
-            const isKing = fishElement.dataset.isKing === 'true';
-            const fishName = fishElement.dataset.name;
-
-            // Визуальный отклик
-            fishElement.classList.add('caught');
-            fishElement.style.transform = 'scale(0) rotate(20deg)';
-            fishElement.style.opacity = '0';
-            fishElement.style.pointerEvents = 'none';
-
-            // Получаем координаты для всплывашки
-            const pondRect = POND.getBoundingClientRect();
-            const fishRect = fishElement.getBoundingClientRect();
-            const x = fishRect.left - pondRect.left + fishRect.width / 2;
-            const y = fishRect.top - pondRect.top + fishRect.height / 2;
-
-            // Добавляем вес
-            totalWeight = parseFloat((totalWeight + weight).toFixed(1));
-            updateTotalDisplay();
-
-            // Сообщение
-            if (isKing) {
-                showPopUp(`+${formatWeight(weight)} 💪`, x, y);
-                showMessage(`🎣 Жерех на 10 кг! Свинопас хвастается!`, 2500);
-            } else {
-                showPopUp(`+${formatWeight(weight)}`, x, y);
-                showMessage(`Пойман ${fishName} (${formatWeight(weight)})`, 1200);
-            }
-
-            // Удаляем элемент через анимацию
-            setTimeout(() => {
-                fishElement.remove();
-            }, 200);
-
-            // Спавним новую рыбу через некоторое время
-            setTimeout(() => {
-                if (gameActive) spawnFish();
-            }, 300 + Math.random() * 500);
-        }
-
-        // Обработчик клика по пруду (промах)
-        POND.addEventListener('click', (e) => {
-            // Если клик не по рыбе (рыбы сами останавливают всплытие)
-            if (e.target === POND || e.target.id === 'bubblesContainer' || e.target === MESSAGE) {
-                // Легкий штраф? Нет, просто сообщение
-                if (gameActive) {
-                    showMessage('Мимо! Свинопас промахнулся...', 900);
-                }
-            }
+    function fmtMoney(n) {
+        if (n >= 1000000) return (n/1000000).toFixed(1).replace('.0','') + 'млн ₽';
+        if (n >= 1000) return (n/1000).toFixed(1).replace('.0','') + 'к ₽';
+        return Math.floor(n) + ' ₽';
+    }
+    function updateWallet() { walletEl.textContent = fmtMoney(money); }
+    function updateIncome() {
+        let inc = 0;
+        const all = ALI_ITEMS.concat(KIRILL_ITEMS, TABOR_ITEMS);
+        owned.forEach(id => {
+            const it = all.find(i => i.id === id);
+            if (it) inc += it.income;
         });
+        passiveIncome = inc;
+        incomeLine.textContent = passiveIncome > 0
+            ? '💸 Пассивный доход: ' + passiveIncome + ' ₽/сек'
+            : 'Пассивный доход: 0 ₽/сек';
+        updateWallet();
+    }
+    function showToast(text, cls, dur) {
+        dur = dur || 1800;
+        toast.textContent = text;
+        toast.className = 'toast ' + (cls || '');
+        toast.classList.remove('hidden');
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => toast.classList.add('hidden'), dur);
+    }
 
-        // Сброс игры
-        function resetGame() {
-            // Удаляем всех рыб
-            document.querySelectorAll('.fish').forEach(f => f.remove());
-            // Сбрасываем вес
-            totalWeight = 0;
-            updateTotalDisplay();
-            showMessage('Новый заплыв! Жерех уже где-то рядом...', 1500);
-            // Заново заселяем пруд
-            for (let i = 0; i < 5; i++) {
-                setTimeout(() => spawnFish(i === 0 ? true : false), i * 120); // одна гарантированно король?
-            }
-            // На самом деле король не гарантирован, но сделаем 30% шанс на старте
-            setTimeout(() => {
-                if (!document.querySelector('.fish-king')) {
-                    spawnFish(true);
-                }
-            }, 800);
+    function renderFeed() {
+        feed.innerHTML = '';
+        feed.appendChild(sectionTitle);
+        let list, isKirill, isTabor;
+        if (currentShop === 'kirill') {
+            list = KIRILL_ITEMS; isKirill = true; isTabor = false;
+            sectionTitle.textContent = '🍲 Странная кухня Кирилла';
+            sectionTitle.className = 'section-title kirill-title';
+        } else if (currentShop === 'tabor') {
+            list = TABOR_ITEMS; isKirill = false; isTabor = true;
+            sectionTitle.textContent = '🎪 Цыганский табор Вити Джеминая';
+            sectionTitle.className = 'section-title tabor-title';
+        } else {
+            list = ALI_ITEMS; isKirill = false; isTabor = false;
+            sectionTitle.textContent = '🔥 Рекомендации Алика';
+            sectionTitle.className = 'section-title';
         }
-
-        // Инициализация пруда
-        function initGame() {
-            // Очищаем пруд от старых рыб
-            document.querySelectorAll('.fish').forEach(f => f.remove());
-
-            // Спавним стартовых рыб (включая возможного короля)
-            for (let i = 0; i < 6; i++) {
-                setTimeout(() => spawnFish(i === 0), i * 150); // первый может быть королем
-            }
-
-            // Через 2 секунды проверим, есть ли король, если нет — добавим с шансом 50%
-            setTimeout(() => {
-                if (!document.querySelector('.fish-king') && Math.random() < 0.5) {
-                    spawnFish(true);
-                }
-            }, 2000);
-
-            // Запускаем генерацию пузырьков
-            setInterval(() => {
-                if (gameActive) createBubble();
-            }, 400);
-
-            // Автоматическое добавление рыб, если их мало
-            setInterval(() => {
-                if (!gameActive) return;
-                const fishes = document.querySelectorAll('.fish');
-                if (fishes.length < 5) {
-                    spawnFish();
-                }
-            }, 1800);
-        }
-
-        // Старт при загрузке
-        window.addEventListener('load', () => {
-            initGame();
-            updateTotalDisplay();
-            showMessage('Свинопас у пруда! Лови жереха на 10 кг!', 2000);
-
-            // Периодически напоминаем про жереха
-            setInterval(() => {
-                if (gameActive && !document.querySelector('.fish-king')) {
-                    if (Math.random() < 0.3) {
-                        showMessage('Слышал, тут жерех на 10 кг ходит...', 1500);
-                    }
-                }
-            }, 8000);
+        const sorted = [...list].sort((a,b) => {
+            const aOwn = owned.has(a.id) ? 1 : 0;
+            const bOwn = owned.has(b.id) ? 1 : 0;
+            if (aOwn !== bOwn) return aOwn - bOwn;
+            return a.price - b.price;
         });
+        sorted.forEach(item => {
+            const isOwned = owned.has(item.id);
+            const canAfford = money >= item.price;
+            const el = document.createElement('div');
+            let cls = 'item';
+            if (isOwned) cls += ' bought';
+            if (isKirill) cls += ' kirill-item';
+            if (isTabor) cls += ' tabor-item';
+            el.className = cls;
+            el.innerHTML =
+                '<div class="item-icon">' + item.emoji + '</div>' +
+                '<div class="item-info">' +
+                    '<div class="item-name">' + item.name + '</div>' +
+                    '<div class="item-desc">' + item.desc + '</div>' +
+                    '<div class="item-price">' + item.price + ' ₽' +
+                        '<span class="bonus">+' + item.income + ' ₽/с</span>' +
+                    '</div>' +
+                '</div>' +
+                (isOwned ? '' : '<button class="item-btn" ' + (canAfford ? '' : 'disabled') + '>Купить</button>');
+            if (!isOwned) {
+                el.querySelector('.item-btn').addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    buyItem(item);
+                });
+            }
+            feed.appendChild(el);
+        });
+    }
 
-        // Кнопка сброса
-        RESET_BTN.addEventListener('click', (e) => {
+    function buyItem(item) {
+        if (owned.has(item.id)) return;
+        if (money < item.price) {
+            showToast('Не хватает денег! Гиппогриф уже ловит акул 🦈', '', 1600);
+            return;
+        }
+        money -= item.price;
+        owned.add(item.id);
+        const isKirill = KIRILL_ITEMS.some(i => i.id === item.id);
+        const isTabor = TABOR_ITEMS.some(i => i.id === item.id);
+        if (isKirill) showToast('Кирилл доволен: ' + item.emoji + ' ' + item.name, 'kirill', 2000);
+        else if (isTabor) showToast('Витя Джеминай: «Бери, брат! Дёшево!» ' + item.emoji, 'tabor', 2200);
+        else showToast('Куплено: ' + item.emoji + ' ' + item.name + '!', 'money', 1800);
+        updateWallet();
+        updateIncome();
+        renderFeed();
+        if (item.id === 'crown') setTimeout(() => showToast('👑 Свинопас теперь КОРОЛЬ хлама!', 'money', 2500), 900);
+        if (item.id === 'golden_hedgehog') setTimeout(() => showToast('🦔👑 Кирилл шепчет: «Этот ёж — лучший...»', 'kirill', 3000), 900);
+        if (item.id === 'baron_crown') setTimeout(() => showToast('🎪👑 Витя Джеминай: «Теперь ты — барон! Почти...»', 'tabor', 3000), 900);
+    }
+
+    function switchShop(shop) {
+        currentShop = shop;
+        tabAli.classList.toggle('active', shop === 'ali');
+        tabKirill.classList.toggle('active', shop === 'kirill');
+        tabTabor.classList.toggle('active', shop === 'tabor');
+        renderFeed();
+        feed.scrollTop = 0;
+        if (shop === 'kirill') showToast('🍲 Кирилл: «Попробуй ежа в глине, не пожалеешь!»', 'kirill', 2200);
+        else if (shop === 'tabor') showToast('🎪 Витя Джеминай: «Заходи, брат! Всё настоящее, почти!»', 'tabor', 2200);
+    }
+    tabAli.addEventListener('click', () => switchShop('ali'));
+    tabKirill.addEventListener('click', () => switchShop('kirill'));
+    tabTabor.addEventListener('click', () => switchShop('tabor'));
+
+    setInterval(() => {
+        if (passiveIncome > 0) {
+            money += passiveIncome / 10;
+            updateWallet();
+        }
+    }, 100);
+
+    setInterval(() => {
+        document.querySelectorAll('.item:not(.bought) .item-btn').forEach(btn => {
+            const priceText = btn.closest('.item').querySelector('.item-price').textContent;
+            const priceMatch = priceText.match(/(\d+)/);
+            if (priceMatch) btn.disabled = money < parseInt(priceMatch[1]);
+        });
+    }, 800);
+
+    // ============== РЫБАЛКА ==============
+    const FISH = [
+        { emoji:'🐟', name:'Окунь',   min:1.2, max:3.5,  desc:'Полосатый, бойкий.' },
+        { emoji:'🐠', name:'Карась',  min:1.8, max:4.8,  desc:'Золотистый, упрямый.' },
+        { emoji:'🐡', name:'Ёрш',     min:0.8, max:2.5,  desc:'Колючий, но свой.' },
+        { emoji:'🦈', name:'Щука',    min:2.5, max:7.5,  desc:'Зубастая хищница!' },
+        { emoji:'🐳', name:'Сом',     min:4.5, max:9.0,  desc:'Усатый тяжеловес.' },
+    ];
+    const KING = { emoji:'🐟', name:'Жерех', weight:10.0, desc:'Тот самый жерех! Майонезный Пёс хвастается на весь пруд!' };
+
+    let fState = 'idle';
+    let fBiteTimer = null;
+    let fPullProgress = 0;
+    let fPullInterval = null;
+    let fCurrentFish = null;
+    let fMessageTimeout = null;
+
+    function fFmt(kg) { return kg.toFixed(1).replace('.0', '') + ' кг'; }
+    function fShowToast(text, dur) {
+        dur = dur || 1600;
+        fishToast.textContent = text;
+        fishToast.classList.remove('hidden');
+        clearTimeout(fMessageTimeout);
+        fMessageTimeout = setTimeout(() => fishToast.classList.add('hidden'), dur);
+    }
+    function fSetBtn(text, cls, disabled) {
+        fishActionBtn.textContent = text;
+        fishActionBtn.className = 'fish-action-btn ' + (cls || '');
+        fishActionBtn.disabled = !!disabled;
+    }
+    function fSetHint(text) { fishHint.textContent = text; }
+    function fRandFish() {
+        if (Math.random() < 0.12) return { ...KING, isKing: true };
+        const t = FISH[Math.floor(Math.random() * FISH.length)];
+        const w = parseFloat((t.min + Math.random() * (t.max - t.min)).toFixed(1));
+        return { emoji:t.emoji, name:t.name, weight:w, desc:t.desc, isKing:false };
+    }
+
+    function openFishing() { fishingFS.classList.add('show'); resetFishing(); }
+    function closeFishing() {
+        clearTimeout(fBiteTimer); clearInterval(fPullInterval);
+        fishingFS.classList.remove('show');
+        fishResultOverlay.classList.remove('show');
+        fState = 'idle';
+    }
+    function resetFishing() {
+        clearTimeout(fBiteTimer); clearInterval(fPullInterval);
+        fState = 'idle'; fPullProgress = 0; fCurrentFish = null;
+        fishFloatEl.style.display = 'none'; fishFloatEl.classList.remove('bite');
+        fishStruggle.style.display = 'none'; fishStruggleFill.style.width = '0%';
+        fishResultOverlay.classList.remove('show');
+        fishRodEl.style.transform = 'rotate(35deg)';
+        fishAnglerEl.style.transform = 'translateY(0)';
+        fSetBtn('🎣 Забросить', 'cast', false);
+        fSetHint('Нажми «Забросить», жди поклёвки, потом тапай по экрану');
+        fShowToast('Майонезный Пёс на пруду! Ловим жереха на 10 кг!', 2000);
+    }
+    function fCast() {
+        if (fState !== 'idle') return;
+        fState = 'casting';
+        fSetBtn('Заброс...', 'cast', true);
+        fSetHint('Удочка летит в пруд...');
+        fShowToast('Заброс!', 900);
+        fishRodEl.style.transform = 'rotate(-15deg)';
+        fishAnglerEl.style.transform = 'translateY(-6px)';
+        fishFloatEl.style.display = 'block';
+        const fx = 30 + Math.random() * 40;
+        const fy = 45 + Math.random() * 20;
+        fishFloatEl.style.left = fx + '%';
+        fishFloatEl.style.top = fy + '%';
+        fishFloatEl.classList.remove('bite');
+        let flight = 0;
+        const flyInterval = setInterval(() => {
+            flight++;
+            fishFloatEl.style.top = (30 + flight * 3) + '%';
+            if (flight > 8) {
+                clearInterval(flyInterval);
+                fishFloatEl.style.top = fy + '%';
+                fBeginWaiting();
+            }
+        }, 40);
+    }
+    function fBeginWaiting() {
+        fState = 'waiting';
+        fishRodEl.style.transform = 'rotate(25deg)';
+        fishAnglerEl.style.transform = 'translateY(0)';
+        fSetBtn('Ждём поклёвки...', 'cast', true);
+        fSetHint('Поплавок в воде. Жди поклёвки...');
+        fShowToast('Ждём поклёвки...', 1200);
+        const delay = 1500 + Math.random() * 2500;
+        fBiteTimer = setTimeout(() => {
+            if (fState !== 'waiting') return;
+            fStartBiting();
+        }, delay);
+    }
+    function fStartBiting() {
+        fState = 'biting';
+        fishFloatEl.classList.add('bite');
+        fSetBtn('Подсекай! ТАП!', 'pull', false);
+        fSetHint('Клюёт! Тапни «Подсекай», чтобы подсечь!');
+        fShowToast('ПОКЛЁВКА! 🎣', 1500);
+        fBiteTimer = setTimeout(() => {
+            if (fState !== 'biting') return;
+            fFishEscaped();
+        }, 2500);
+    }
+    function fFishEscaped() {
+        clearTimeout(fBiteTimer);
+        fishFloatEl.classList.remove('bite');
+        fishFloatEl.style.display = 'none';
+        fState = 'idle';
+        fSetBtn('🎣 Забросить', 'cast', false);
+        fSetHint('Рыба ушла. Попробуй ещё раз!');
+        fShowToast('Сорвалась! 😤', 1600);
+    }
+    function fHook() {
+        if (fState !== 'biting') return;
+        clearTimeout(fBiteTimer);
+        fState = 'pulling';
+        fCurrentFish = fRandFish();
+        fishFloatEl.classList.remove('bite');
+        fishFloatEl.style.display = 'none';
+        fPullProgress = 0;
+        fishStruggleFill.style.width = '0%';
+        fishStruggle.style.display = 'block';
+        fSetBtn('ТАПАЙ! Вываживай!', 'pull', false);
+        fSetHint('Тапай по кнопке, чтобы вытащить рыбу!');
+        clearInterval(fPullInterval);
+        fPullInterval = setInterval(() => {
+            if (fState !== 'pulling') return;
+            fPullProgress -= 1.2;
+            if (fPullProgress < 0) fPullProgress = 0;
+            fishStruggleFill.style.width = fPullProgress + '%';
+        }, 100);
+        fShowToast(fCurrentFish.isKing ? 'Это ОН! Жерех! Не упусти!' : 'Есть! Вываживай!', 1800);
+    }
+    function fTapPull() {
+        if (fState !== 'pulling') return;
+        const step = fCurrentFish.isKing ? 6 : 9;
+        fPullProgress += step;
+        if (fPullProgress > 100) fPullProgress = 100;
+        fishStruggleFill.style.width = fPullProgress + '%';
+        fishRodEl.style.transform = 'rotate(15deg)';
+        setTimeout(() => { if (fState === 'pulling') fishRodEl.style.transform = 'rotate(25deg)'; }, 60);
+        if (fPullProgress >= 100) fFishCaught();
+    }
+    function fFishCaught() {
+        clearInterval(fPullInterval);
+        fState = 'result';
+        fishStruggle.style.display = 'none';
+        fSetBtn('Готово!', 'cast', true);
+        const f = fCurrentFish;
+        const reward = f.isKing ? 1000 : Math.round(f.weight * 30);
+        fresEmoji.textContent = f.isKing ? '🐟👑' : f.emoji;
+        fresName.textContent = f.name;
+        fresWeight.textContent = fFmt(f.weight);
+        fresDesc.textContent = f.desc;
+        fresKingBadge.style.display = f.isKing ? 'inline-block' : 'none';
+        fresMoney.textContent = '+' + reward + ' ₽';
+        money += reward;
+        updateWallet();
+        renderFeed();
+        fishResultOverlay.classList.add('show');
+        if (f.isKing) fShowToast('ЖЕРЕХ НА 10 КГ! Майонезный Пёс хвастается! 🎉', 3000);
+        else fShowToast('Пойман ' + f.name + ' на ' + fFmt(f.weight) + '! +' + reward + ' ₽', 2000);
+    }
+    function fCloseResult() {
+        fishResultOverlay.classList.remove('show');
+        fState = 'idle';
+        fCurrentFish = null;
+        fPullProgress = 0;
+        fishStruggleFill.style.width = '0%';
+        fSetBtn('🎣 Забросить', 'cast', false);
+        fSetHint('Забрось удочку и поймай жереха на 10 кг!');
+        fishRodEl.style.transform = 'rotate(35deg)';
+        fishAnglerEl.style.transform = 'translateY(0)';
+    }
+
+    fishActionBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        if (fState === 'idle') fCast();
+        else if (fState === 'biting') fHook();
+        else if (fState === 'pulling') fTapPull();
+    });
+    fishScene.addEventListener('pointerdown', function(e) {
+        if (fState === 'pulling') { e.preventDefault(); fTapPull(); }
+    });
+    fresOkBtn.addEventListener('click', fCloseResult);
+    fishBack.addEventListener('click', closeFishing);
+    earnBtn.addEventListener('click', openFishing);
+
+    // ============== ПЛЯЖ: ГИППОГРИФ ЛОВИТ АКУЛ ==============
+    const SHARKS = [
+        { emoji:'🦈', name:'Акула-нянька',    min:20, max:45,  desc:'Спокойная, но кусается.' },
+        { emoji:'🦈', name:'Тигровая акула',  min:40, max:90,  desc:'Полосатая, как тигр. Опасная!' },
+        { emoji:'🦈', name:'Белая акула',     min:80, max:150, desc:'Та самая, из фильмов. Страшная.' },
+        { emoji:'🦈', name:'Акула-молот',     min:50, max:110, desc:'Голова как молот. Зачем? Неизвестно.' },
+        { emoji:'🦈', name:'Китовая акула',   min:100, max:200, desc:'Огромная, но добрая. Почти.' },
+    ];
+    const MEGA = { emoji:'🦈👑', name:'Мегалодон', weight:500, desc:'ВЫЖИВШИЙ! Гиппогриф поймал его руками. Легенда!' };
+
+    let bState = 'idle';
+    let bCaughtCount = 0;
+    let bSharks = [];
+    let bSpawnTimer = null;
+    let bCurrentShark = null;
+    let bMessageTimeout = null;
+
+    function bShowToast(text, dur) {
+        dur = dur || 1600;
+        beachToast.textContent = text;
+        beachToast.classList.remove('hidden');
+        clearTimeout(bMessageTimeout);
+        bMessageTimeout = setTimeout(() => beachToast.classList.add('hidden'), dur);
+    }
+
+    function bUpdateInfo() {
+        beachInfo.innerHTML = 'Поймано акул: <b>' + bCaughtCount + '</b> | Тапни по акуле, чтобы схватить!';
+    }
+
+    function bFmt(kg) { return kg + ' кг'; }
+
+    function bRandShark() {
+        if (Math.random() < 0.05) return { ...MEGA, isMega: true };
+        const t = SHARKS[Math.floor(Math.random() * SHARKS.length)];
+        const w = Math.round(t.min + Math.random() * (t.max - t.min));
+        return { emoji:t.emoji, name:t.name, weight:w, desc:t.desc, isMega:false };
+    }
+
+    function openBeach() {
+        beachFS.classList.add('show');
+        resetBeach();
+    }
+
+    function closeBeach() {
+        clearTimeout(bSpawnTimer);
+        clearInterval(bSpawnTimer);
+        bSharks.forEach(s => { if (s.el) s.el.remove(); });
+        bSharks = [];
+        beachResultOverlay.classList.remove('show');
+        bState = 'idle';
+        beachFS.classList.remove('show');
+    }
+
+    function resetBeach() {
+        clearTimeout(bSpawnTimer);
+        clearInterval(bSpawnTimer);
+        bSharks.forEach(s => { if (s.el) s.el.remove(); });
+        bSharks = [];
+        bCaughtCount = 0;
+        bState = 'idle';
+        bCurrentShark = null;
+        beachResultOverlay.classList.remove('show');
+        beachAngler.classList.remove('catch');
+        beachActionBtn.textContent = '🦈 Начать ловлю';
+        beachActionBtn.className = 'beach-action-btn';
+        beachActionBtn.disabled = false;
+        bUpdateInfo();
+        bShowToast('Гиппогриф на пляже! Ловим акул руками!', 2200);
+    }
+
+    function bStartHunt() {
+        if (bState !== 'idle') return;
+        bState = 'hunting';
+        beachActionBtn.textContent = 'Ждём акулу...';
+        beachActionBtn.disabled = true;
+        bShowToast('Акулы где-то рядом...', 1500);
+        bUpdateInfo();
+
+        bSpawnShark();
+        bSpawnTimer = setInterval(() => {
+            if (bState !== 'hunting') return;
+            if (bSharks.length < 3 && Math.random() < 0.6) bSpawnShark();
+        }, 1200);
+    }
+
+    function bSpawnShark() {
+        if (bState !== 'hunting') return;
+        const fishData = bRandShark();
+        const el = document.createElement('div');
+        el.className = 'shark' + (fishData.isMega ? ' gold' : '');
+        el.innerHTML = fishData.emoji +
+            '<span class="shark-label">' + (fishData.isMega ? '👑 ' : '') + fishData.name + ' • ' + bFmt(fishData.weight) + '</span>';
+
+        const left = 5 + Math.random() * 75;
+        el.style.left = left + '%';
+        el.style.top = (40 + Math.random() * 15) + '%';
+
+        const speed = fishData.isMega ? 1.5 : (2 + Math.random() * 3);
+        el.style.transition = 'left ' + speed + 's linear, opacity .3s, transform .15s';
+        el.style.animationDelay = (Math.random() * 1.5) + 's';
+
+        const sharkObj = { data: fishData, el: el, caught: false };
+        bSharks.push(sharkObj);
+
+        el.addEventListener('pointerdown', function(e) {
             e.stopPropagation();
-            resetGame();
+            e.preventDefault();
+            bGrabShark(sharkObj);
         });
 
-        // Предотвращаем нежелательный зум на мобильных
-        document.addEventListener('gesturestart', (e) => e.preventDefault());
-    })();
+        beachScene.appendChild(el);
+
+        setTimeout(() => {
+            if (sharkObj.caught) return;
+            el.style.left = '95%';
+        }, 50);
+
+        setTimeout(() => {
+            if (sharkObj.caught) return;
+            if (el.parentNode) el.remove();
+            const idx = bSharks.indexOf(sharkObj);
+            if (idx !== -1) bSharks.splice(idx, 1);
+        }, speed * 1000 + 500);
+    }
+
+    function bGrabShark(sharkObj) {
+        if (bState !== 'hunting' && bState !== 'grabbing') return;
+        if (sharkObj.caught) return;
+        sharkObj.caught = true;
+        bState = 'grabbing';
+        bCurrentShark = sharkObj;
+
+        sharkObj.el.classList.add('caught');
+        beachAngler.classList.add('catch');
+        setTimeout(() => beachAngler.classList.remove('catch'), 400);
+
+        bShowToast('СХВАТИЛ! 🦈', 1200);
+        bCaughtCount++;
+        bUpdateInfo();
+
+        clearInterval(bSpawnTimer);
+
+        bSharks.forEach(s => {
+            if (s !== sharkObj && s.el && s.el.parentNode) {
+                setTimeout(() => { if (s.el.parentNode) s.el.remove(); }, 200);
+            }
+        });
+        setTimeout(() => {
+            bSharks = [];
+        }, 400);
+
+        setTimeout(() => bShowResult(sharkObj.data), 500);
+    }
+
+    function bShowResult(f) {
+        bState = 'result';
+        const reward = f.isMega ? 5000 : Math.round(f.weight * 15);
+
+        bresEmoji.textContent = f.emoji;
+        bresName.textContent = f.name;
+        bresWeight.textContent = bFmt(f.weight);
+        bresDesc.textContent = f.desc;
+        bresKingBadge.style.display = f.isMega ? 'inline-block' : 'none';
+        bresMoney.textContent = '+' + reward + ' ₽';
+
+        money += reward;
+        updateWallet();
+        renderFeed();
+
+        beachResultOverlay.classList.add('show');
+
+        if (f.isMega) {
+            bShowToast('МЕГАЛОДОН! Гиппогриф — ЛЕГЕНДА! 🦈👑', 3000);
+        } else {
+            bShowToast('Поймана ' + f.name + ' на ' + bFmt(f.weight) + '! +' + reward + ' ₽', 2000);
+        }
+    }
+
+    function bCloseResult() {
+        beachResultOverlay.classList.remove('show');
+        bState = 'idle';
+        bCurrentShark = null;
+        beachActionBtn.textContent = '🦈 Ловить ещё!';
+        beachActionBtn.className = 'beach-action-btn grab';
+        beachActionBtn.disabled = false;
+        beachAngler.classList.remove('catch');
+        bUpdateInfo();
+    }
+
+    beachActionBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        if (bState === 'idle') bStartHunt();
+    });
+    beachBack.addEventListener('click', closeBeach);
+    bresOkBtn.addEventListener('click', bCloseResult);
+    sharkBtn.addEventListener('click', openBeach);
+
+    // ========== СТАРТ ==========
+    updateWallet();
+    updateIncome();
+    renderFeed();
+    showToast('Свинопас, Пёс, Кирилл, Витя и Гиппогриф! 🦅🐴', '', 3200);
+
+    document.addEventListener('gesturestart', e => e.preventDefault());
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+} else {
+    start();
+}
+})();
 </script>
 </body>
 </html>
