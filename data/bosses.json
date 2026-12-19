@@ -1,0 +1,12 @@
+{
+  "bosses": [
+    { "id": "slime_king", "name": "Король Слаймов", "color": "#2ecc71", "color2": "#1e8a4a", "hp": 220, "dmg": 12, "speed": 60, "r": 34, "pattern": "slime", "minDepth": 1 },
+    { "id": "skeleton_mage", "name": "Скелет-Маг", "color": "#ecf0f1", "color2": "#7f8c8d", "hp": 200, "dmg": 14, "speed": 70, "r": 30, "pattern": "mage", "minDepth": 2 },
+    { "id": "golem", "name": "Каменный Голем", "color": "#7f8c8d", "color2": "#4a4a4a", "hp": 380, "dmg": 20, "speed": 45, "r": 40, "pattern": "golem", "minDepth": 3 },
+    { "id": "demon", "name": "Демон Бездны", "color": "#e74c3c", "color2": "#7a1a1a", "hp": 300, "dmg": 18, "speed": 90, "r": 36, "pattern": "demon", "minDepth": 4 },
+    { "id": "dragon", "name": "Древний Дракон", "color": "#e67e22", "color2": "#8a3a0a", "hp": 420, "dmg": 22, "speed": 80, "r": 42, "pattern": "dragon", "minDepth": 5 },
+    { "id": "lich", "name": "Лич", "color": "#7c4dff", "color2": "#311b92", "hp": 350, "dmg": 24, "speed": 65, "r": 34, "pattern": "mage", "minDepth": 6 },
+    { "id": "hydra", "name": "Гидра", "color": "#00bfa5", "color2": "#00695c", "hp": 500, "dmg": 26, "speed": 55, "r": 44, "pattern": "dragon", "minDepth": 7 },
+    { "id": "void_emperor", "name": "Император Пустоты", "color": "#3f51b5", "color2": "#1a237e", "hp": 650, "dmg": 30, "speed": 100, "r": 46, "pattern": "demon", "minDepth": 8 }
+  ]
+}
