@@ -1,0 +1,24 @@
+{
+  "monsters": {
+    "slime": { "name": "Слизь", "hp": 18, "dmg": 8, "speed": 70, "r": 15, "color": "#2ecc71", "color2": "#1e8a4a", "sprite": "slime", "shooter": false, "minDepth": 1, "xp": 1, "coins": 1 },
+    "goblin": { "name": "Гоблин", "hp": 24, "dmg": 10, "speed": 110, "r": 14, "color": "#e67e22", "color2": "#8a3a0a", "sprite": "goblin", "shooter": false, "minDepth": 1, "xp": 2, "coins": 1 },
+    "bat": { "name": "Летучая мышь", "hp": 12, "dmg": 6, "speed": 160, "r": 12, "color": "#4a4a6a", "color2": "#2a2a3a", "sprite": "bat", "shooter": false, "minDepth": 1, "xp": 1, "coins": 1 },
+    "archer": { "name": "Стрелок", "hp": 22, "dmg": 14, "speed": 80, "r": 14, "color": "#e74c3c", "color2": "#7a1a1a", "sprite": "archer", "shooter": true, "shootCd": 2.2, "shootSpeed": 260, "minDepth": 2, "xp": 3, "coins": 2 },
+    "mage": { "name": "Маг", "hp": 20, "dmg": 12, "speed": 60, "r": 15, "color": "#9b59b6", "color2": "#5a2a7a", "sprite": "mage", "shooter": true, "shootCd": 1.6, "shootSpeed": 200, "minDepth": 2, "xp": 3, "coins": 2 },
+    "zombie": { "name": "Зомби", "hp": 30, "dmg": 12, "speed": 50, "r": 15, "color": "#7cb342", "color2": "#4a6a1a", "sprite": "zombie", "shooter": false, "minDepth": 2, "xp": 2, "coins": 1 },
+    "skeleton": { "name": "Скелет", "hp": 22, "dmg": 14, "speed": 85, "r": 14, "color": "#ecf0f1", "color2": "#7f8c8d", "sprite": "skeleton", "shooter": false, "minDepth": 2, "xp": 2, "coins": 2 },
+    "spider": { "name": "Паук", "hp": 16, "dmg": 10, "speed": 130, "r": 13, "color": "#37474f", "color2": "#1a2530", "sprite": "spider", "shooter": false, "minDepth": 2, "xp": 2, "coins": 1 },
+    "knight": { "name": "Рыцарь", "hp": 40, "dmg": 16, "speed": 90, "r": 16, "color": "#34495e", "color2": "#1a2530", "sprite": "knight", "shooter": false, "minDepth": 3, "xp": 4, "coins": 3 },
+    "imp": { "name": "Бес", "hp": 16, "dmg": 10, "speed": 140, "r": 12, "color": "#e74c3c", "color2": "#7a1a1a", "sprite": "imp", "shooter": true, "shootCd": 1.8, "shootSpeed": 300, "minDepth": 3, "xp": 3, "coins": 2 },
+    "ghost": { "name": "Призрак", "hp": 18, "dmg": 12, "speed": 100, "r": 15, "color": "#b0bec5", "color2": "#78909c", "sprite": "ghost", "shooter": false, "minDepth": 3, "xp": 3, "coins": 2 },
+    "scorpion": { "name": "Скорпион", "hp": 28, "dmg": 15, "speed": 120, "r": 14, "color": "#ff8f00", "color2": "#a05a00", "sprite": "scorpion", "shooter": false, "minDepth": 3, "xp": 3, "coins": 2 },
+    "witch": { "name": "Ведьма", "hp": 26, "dmg": 16, "speed": 70, "r": 15, "color": "#6a1b9a", "color2": "#3a0a5a", "sprite": "witch", "shooter": true, "shootCd": 2.5, "shootSpeed": 220, "minDepth": 4, "xp": 4, "coins": 3 },
+    "orc": { "name": "Орк", "hp": 55, "dmg": 20, "speed": 80, "r": 18, "color": "#558b2f", "color2": "#2e4a1a", "sprite": "orc", "shooter": false, "minDepth": 4, "xp": 5, "coins": 4 },
+    "golem_small": { "name": "Големчик", "hp": 50, "dmg": 16, "speed": 60, "r": 16, "color": "#795548", "color2": "#4a2a1a", "sprite": "golem", "shooter": false, "minDepth": 4, "xp": 4, "coins": 3 },
+    "wraith": { "name": "Тень", "hp": 30, "dmg": 18, "speed": 95, "r": 16, "color": "#455a64", "color2": "#1a2530", "sprite": "wraith", "shooter": true, "shootCd": 2.0, "shootSpeed": 240, "minDepth": 4, "xp": 5, "coins": 3 },
+    "fire_elemental": { "name": "Огненный элементаль", "hp": 35, "dmg": 20, "speed": 90, "r": 16, "color": "#ff5722", "color2": "#bf360c", "sprite": "elemental", "shooter": true, "shootCd": 1.5, "shootSpeed": 260, "minDepth": 5, "xp": 5, "coins": 4 },
+    "ice_elemental": { "name": "Ледяной элементаль", "hp": 35, "dmg": 14, "speed": 80, "r": 16, "color": "#4fc3f7", "color2": "#01579b", "sprite": "elemental", "shooter": true, "shootCd": 1.8, "shootSpeed": 220, "slow": true, "minDepth": 5, "xp": 5, "coins": 4 },
+    "wolf": { "name": "Волк", "hp": 26, "dmg": 14, "speed": 170, "r": 14, "color": "#607d8b", "color2": "#37474f", "sprite": "wolf", "shooter": false, "minDepth": 5, "xp": 3, "coins": 2 },
+    "mimic": { "name": "Мимик", "hp": 45, "dmg": 18, "speed": 100, "r": 16, "color": "#8d6e63", "color2": "#4a2a1a", "sprite": "mimic", "shooter": false, "minDepth": 6, "xp": 6, "coins": 8 }
+  }
+}
