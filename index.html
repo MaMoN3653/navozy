@@ -426,7 +426,6 @@ function drawWeapon(ctx, kind, x, y, angle, scale = 1) {
       ctx.fillStyle = '#b39ddb'; ctx.fillRect(-1, -12, 3, 20);
       break;
     default:
-      // Универсальный пистолет-заглушка
       ctx.fillStyle = '#444'; ctx.fillRect(-2, 0, 6, 12);
       ctx.fillStyle = '#666'; ctx.fillRect(0, -4, 16, 6);
   }
@@ -437,6 +436,7 @@ function drawWeapon(ctx, kind, x, y, angle, scale = 1) {
 let state = null;
 let keys = {};
 let net = { mode: 'solo', roomCode: null, channel: null, myId: null, players: {}, lastSend: 0 };
+let pendingDungeon = null; // Для хранения данных лабиринта до момента старта
 
 // ==================== Ввод ====================
 const joyZone = document.getElementById('joyZone');
@@ -553,10 +553,8 @@ function generateDungeon() {
 
 // ==================== Подбор босса и монстров по глубине ====================
 function pickBoss(depth) {
-  // Берём всех боссов с minDepth <= depth, выбираем случайного из "верхних"
   const available = BOSSES.filter(b => (b.minDepth || 1) <= depth);
   if (available.length === 0) return BOSSES[0];
-  // Предпочтение: те, что появились недавно (в пределах +1 к глубине)
   const recent = available.filter(b => (b.minDepth || 1) >= depth - 1);
   const pool = recent.length > 0 ? recent : available;
   return pick(pool);
@@ -565,7 +563,6 @@ function pickBoss(depth) {
 function pickMonster(depth) {
   const available = MONSTER_IDS.filter(id => (MONSTERS[id].minDepth || 1) <= depth);
   if (available.length === 0) return MONSTER_IDS[0];
-  // Чем больше глубина — тем более "новые" монстры чаще
   const recent = available.filter(id => (MONSTERS[id].minDepth || 1) >= depth - 1);
   return Math.random() < 0.5 && recent.length > 0 ? pick(recent) : pick(available);
 }
@@ -660,22 +657,19 @@ function genRoom(room) {
   room.visited = true;
 }
 
-// ==================== Магазин (из WEAPONS + расходники) ====================
+// ==================== Магазин ====================
 function genShopItems() {
   const items = [];
   const used = new Set();
-  // 1 расходник + 2 оружия (или 3 оружия если мало расходников)
   const consumables = [
     { id: 'heal', name: 'Зелье +50HP', price: 15, type: 'heal' },
     { id: 'maxhp', name: '+25 к макс. HP', price: 25, type: 'maxhp' },
     { id: 'speed', name: '+10% скорости', price: 20, type: 'speed' },
   ];
-  // Случайный расходник
   const c = pick(consumables);
   items.push({ ...c, sold: false });
   used.add(c.id);
 
-  // 2 оружия из всего пула (с ценой по редкости)
   const rarityPrice = { common: 25, uncommon: 40, rare: 55, epic: 70, legendary: 100 };
   const weaponIds = WEAPON_IDS.filter(id => id !== 'pistol');
   let tries = 0;
@@ -911,10 +905,8 @@ function updateAuthoritative(dt) {
   }
   if (p.invuln > 0) p.invuln -= dt;
 
-  // Пули
   for (let i = state.bullets.length - 1; i >= 0; i--) {
     const b = state.bullets[i];
-    // Самонаведение
     if (b.homing) {
       const target = findNearestEnemy(b.x, b.y, 300);
       if (target) {
@@ -930,7 +922,6 @@ function updateAuthoritative(dt) {
     }
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
     if (b.life <= 0 || b.x < TILE || b.x > ROOM_PX_W - TILE || b.y < TILE || b.y > ROOM_PX_H - TILE) {
-      // Рикошет
       if (b.bounce > 0) {
         if (b.x < TILE || b.x > ROOM_PX_W - TILE) b.vx = -b.vx;
         if (b.y < TILE || b.y > ROOM_PX_H - TILE) b.vy = -b.vy;
@@ -958,7 +949,6 @@ function updateAuthoritative(dt) {
     }
   }
 
-  // Враги
   for (const e of state.enemies) {
     e.hitFlash = Math.max(0, e.hitFlash - dt);
     if (e.slowTimer > 0) e.slowTimer -= dt;
@@ -1009,7 +999,6 @@ function updateAuthoritative(dt) {
     clampToArena(e);
   }
 
-  // Пули врагов
   for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
     const b = state.enemyBullets[i];
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
@@ -1030,7 +1019,6 @@ function updateAuthoritative(dt) {
     }
   }
 
-  // Пикапы
   for (let i = state.pickups.length - 1; i >= 0; i--) {
     const pk = state.pickups[i];
     pk.life -= dt;
@@ -1043,7 +1031,6 @@ function updateAuthoritative(dt) {
     } else if (pk.life <= 0) state.pickups.splice(i, 1);
   }
 
-  // Частицы
   for (let i = state.particles.length - 1; i >= 0; i--) {
     const pt = state.particles[i];
     pt.x += pt.vx * dt; pt.y += pt.vy * dt;
@@ -1227,7 +1214,6 @@ function openChest(c) {
   c.opened = true;
   const choices = [];
   const rarities = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
-  // Взвешенный выбор: чем глубже, тем больше шанс на редкое
   const weights = {
     common: 40 - state.depth * 3,
     uncommon: 30,
@@ -1237,7 +1223,6 @@ function openChest(c) {
   };
   const pool = WEAPON_IDS.filter(id => id !== 'pistol');
   while (choices.length < 3) {
-    // Выбираем редкость
     const total = Object.values(weights).reduce((a, b) => a + Math.max(0, b), 0);
     let r = Math.random() * total;
     let chosenRarity = 'common';
@@ -1450,20 +1435,30 @@ function joinChannel(code) {
       state.remoteEnemies = []; state.remoteEnemyBullets = [];
     });
     channel.on('broadcast', { event: 'dungeonSync' }, ({ payload }) => {
-      if (net.mode === 'host' || !state) return;
-      const grid = payload.grid.map(col => col.map(c => c));
-      state.dungeon = {
-        grid, rooms: payload.rooms,
-        start: grid[payload.start.gy][payload.start.gx],
-        boss: grid[payload.boss.gy][payload.boss.gx],
-      };
-      state.player.currentRoom = grid[state.dungeon.start.gy][state.dungeon.start.gx];
+      if (net.mode === 'host') return;
+      pendingDungeon = payload;
     });
     channel.on('broadcast', { event: 'start' }, () => {
       if (net.mode === 'client') {
         document.getElementById('lobby').classList.remove('show');
         if (!state) newGame(false);
+        if (pendingDungeon && state) {
+          const grid = pendingDungeon.grid.map(col => col.map(c => c ? {...c} : null));
+          state.dungeon = {
+            grid,
+            rooms: pendingDungeon.rooms,
+            start: grid[pendingDungeon.start.gy][pendingDungeon.start.gx],
+            boss: grid[pendingDungeon.boss.gy][pendingDungeon.boss.gx],
+          };
+          state.player.currentRoom = state.dungeon.start;
+          state.remoteEnemies = [];
+          state.remoteBullets = [];
+          state.remoteEnemyBullets = [];
+          state.remoteChests = [];
+          state.remotePortal = null;
+        }
         updateWeaponUI();
+        updateMinimap();
       }
     });
     channel.on('broadcast', { event: 'openChestRequest' }, ({ payload }) => {
@@ -1615,11 +1610,9 @@ function drawEnemy(ctx, e) {
     return;
   }
 
-  // Универсальный спрайт по типу
   ctx.fillStyle = e.hitFlash > 0 ? '#fff' : color;
   ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = color2 || '#333';
-  // Разные детали
   switch (e.sprite) {
     case 'slime':
       ctx.beginPath(); ctx.ellipse(0, r * 0.4, r * 0.6, r * 0.25, 0, 0, Math.PI * 2); ctx.fill();
@@ -2011,11 +2004,16 @@ const btnStartHost = document.getElementById('btnStartHost');
 function updatePlayersList() {
   const list = Object.values(net.players).map(p => {
     const isMe = p.id === net.myId;
-    return (isMe ? '→ ' : '   ') + (isMe ? 'ВЫ' : p.id.slice(0, 6));
+    return (isMe ? '→ ' : '   ') + (isMe ? 'ВЫ' : 'Игрок');
   });
   playersListEl.innerHTML = list.join('<br>');
-  if (net.mode === 'host') btnStartHost.style.display = 'inline-block';
-  else btnStartHost.style.display = 'none';
+  
+  // Показываем кнопку старта ТОЛЬКО хосту и ТОЛЬКО если игроков >= 2
+  if (net.mode === 'host' && Object.keys(net.players).length >= 2) {
+    btnStartHost.style.display = 'inline-block';
+  } else {
+    btnStartHost.style.display = 'none';
+  }
 }
 function randomColor() { return pick(['#7ec8e3', '#f1c40f', '#2ecc71', '#e74c3c', '#9b59b6', '#e67e22', '#1abc9c']); }
 
@@ -2045,13 +2043,25 @@ document.getElementById('btnJoin').addEventListener('click', async () => {
   statusEl.textContent = ''; menuEl.classList.remove('show'); lobbyEl.classList.add('show');
   updatePlayersList(); status2El.textContent = 'Ожидание хоста...';
 });
+
 btnStartHost.addEventListener('click', () => {
   if (net.mode !== 'host') return;
+  
+  // Инициализируем игру для хоста, если это еще не сделано (исправление ошибки null)
+  if (!state) {
+    newGame(true);
+  }
+
+  // Отправляем данные лабиринта и команду старта всем в комнате
   net.channel.send({ type: 'broadcast', event: 'dungeonSync', payload: serializeDungeon(state.dungeon) });
   net.channel.send({ type: 'broadcast', event: 'start', payload: {} });
+
+  // Обновляем интерфейс
   lobbyEl.classList.remove('show');
-  newGame(true); updateWeaponUI(); updateMinimap();
+  updateWeaponUI();
+  updateMinimap();
 });
+
 document.getElementById('btnLeave').addEventListener('click', () => {
   if (net.channel) {
     try { net.channel.send({ type: 'broadcast', event: 'leave', payload: { id: net.myId } }); } catch {}
