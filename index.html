@@ -112,7 +112,6 @@ controls.maxPolarAngle = Math.PI * 0.48;
 controls.minDistance = 8; controls.maxDistance = 75;
 controls.enablePan = false;
 
-/* Свет */
 scene.add(new THREE.HemisphereLight(0x9fd8ff, 0x0a2233, 0.9));
 const sun = new THREE.DirectionalLight(0xfff2d0, 2.4);
 sun.position.set(18, 32, 14);
@@ -123,8 +122,6 @@ sun.shadow.camera.left = -sd; sun.shadow.camera.right = sd;
 sun.shadow.camera.top = sd; sun.shadow.camera.bottom = -sd;
 sun.shadow.camera.far = 90; sun.shadow.bias = -0.0005;
 scene.add(sun);
-
-// легкий заполняющий холодный свет с противоположной стороны
 const fill = new THREE.DirectionalLight(0x4aa3ff, 0.6);
 fill.position.set(-16, 10, -12);
 scene.add(fill);
@@ -153,7 +150,6 @@ const waterMat = new THREE.ShaderMaterial({
     varying vec3 vNormal;
     varying float vFoam;
 
-    // волна Герстнера
     vec3 gerstner(vec3 p, vec2 dir, float steepness, float wavelength, float speed, inout float foam) {
       float k = 6.283185 / wavelength;
       float c = sqrt(9.8 / k) * speed;
@@ -176,7 +172,6 @@ const waterMat = new THREE.ShaderMaterial({
       vWorldPos = (modelMatrix * vec4(p, 1.0)).xyz;
       vFoam = foam;
 
-      // нормаль через конечные разности
       float e = 0.35;
       vec3 px = position + vec3(e, 0.0, 0.0);
       vec3 pz = position + vec3(0.0, 0.0, e);
@@ -190,7 +185,6 @@ const waterMat = new THREE.ShaderMaterial({
       vec3 n = normalize(cross(vec3(e, ox.y, 0.0), vec3(0.0, oz.y, e)));
 
       vNormal = normalize(mat3(modelMatrix) * n);
-
       gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
     }
   `,
@@ -209,26 +203,16 @@ const waterMat = new THREE.ShaderMaterial({
       vec3 V = normalize(cameraPosition - vWorldPos);
       vec3 N = normalize(vNormal);
       float ndv = clamp(dot(N, V), 0.0, 1.0);
-
-      // глубина / цвет
       vec3 base = mix(uDeepColor, uShallowColor, pow(ndv, 1.5));
-      // френель
       float fres = pow(1.0 - ndv, 3.0);
       vec3 sky = vec3(0.22, 0.48, 0.72);
       vec3 col = mix(base, sky, fres * 0.7);
-
-      // солнечный блик
       vec3 H = normalize(V + uSunDir);
       float spec = pow(max(dot(N, H), 0.0), 180.0);
       col += uSunColor * spec * 1.1;
-
-      // пена
       float foamMask = smoothstep(0.55, 0.95, vFoam) * 0.45;
       col = mix(col, uFoamColor, foamMask);
-
-      // подводное затухание для читаемости
       col = mix(col, uDeepColor, 0.15);
-
       gl_FragColor = vec4(col, 0.97);
     }
   `,
@@ -289,8 +273,8 @@ const enemyField = makeGrid('en', 0xff8f6b);
    ============================================================ */
 function makeShip(len) {
   const g = new THREE.Group();
-  const L = len * CELL - 0.55;   // длина корпуса
-  const W = 0.52;                // ширина
+  const L = len * CELL - 0.55;
+  const W = 0.52;
 
   const hullMat = new THREE.MeshStandardMaterial({ color: 0x8a99a8, roughness: 0.55, metalness: 0.55 });
   const deckMat = new THREE.MeshStandardMaterial({ color: 0x5c6b78, roughness: 0.85, metalness: 0.1 });
@@ -299,7 +283,6 @@ function makeShip(len) {
   const redMat = new THREE.MeshStandardMaterial({ color: 0xa62b2b, roughness: 0.7 });
   const gunMat = new THREE.MeshStandardMaterial({ color: 0x3a4756, roughness: 0.4, metalness: 0.8 });
 
-  // корпус: вытянутый скруглённый параллелепипед
   const hullShape = new THREE.Shape();
   const hw = W / 2, hl = L / 2;
   hullShape.moveTo(-hl, -hw);
@@ -316,51 +299,39 @@ function makeShip(len) {
   hull.castShadow = true; hull.receiveShadow = true;
   g.add(hull);
 
-  // красная ватерлиния (тонкая полоса снизу)
   const wl = new THREE.Mesh(new THREE.BoxGeometry(L + 0.1, 0.05, W + 0.06), redMat);
   wl.position.y = 0.02; wl.castShadow = true; g.add(wl);
 
-  // палуба
   const deck = new THREE.Mesh(new THREE.BoxGeometry(L * 0.86, 0.05, W * 0.78), deckMat);
   deck.position.y = 0.31; deck.castShadow = true; deck.receiveShadow = true;
   g.add(deck);
 
-  // надстройка (рубка)
   const cabinW = Math.max(0.42, Math.min(0.7, L * 0.35));
   const cabin = new THREE.Mesh(new THREE.BoxGeometry(cabinW, 0.26, W * 0.62), whiteMat);
   cabin.position.set(L * 0.12, 0.45, 0);
   cabin.castShadow = true; cabin.receiveShadow = true;
   g.add(cabin);
 
-  // окна рубки (тёмная полоса)
   const windows = new THREE.Mesh(new THREE.BoxGeometry(cabinW * 0.85, 0.06, W * 0.63), darkMat);
   windows.position.set(L * 0.12, 0.52, 0);
   g.add(windows);
 
-  // труба
   const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.35, 14), whiteMat);
   funnel.position.set(-L * 0.05, 0.55, 0);
   funnel.castShadow = true; g.add(funnel);
   const funnelTop = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.05, 14), darkMat);
   funnelTop.position.set(-L * 0.05, 0.74, 0); g.add(funnelTop);
 
-  // мачта с реем
   const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.7, 8), darkMat);
-  mast.position.set(L * 0.12, 0.95, 0);
-  g.add(mast);
+  mast.position.set(L * 0.12, 0.95, 0); g.add(mast);
   const yard = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 0.42), darkMat);
-  yard.position.set(L * 0.12, 1.05, 0);
-  g.add(yard);
+  yard.position.set(L * 0.12, 1.05, 0); g.add(yard);
 
-  // орудийные башни (число зависит от длины)
   const turretCount = len >= 4 ? 2 : 1;
   for (let i = 0; i < turretCount; i++) {
-    const tx = len >= 4
-      ? (i === 0 ? L * 0.30 : -L * 0.32)
-      : L * 0.30;
+    const tx = len >= 4 ? (i === 0 ? L * 0.30 : -L * 0.32) : L * 0.30;
     const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.14, 14), gunMat);
-    turret.position.set(tx, 0.40, 0);
-    turret.castShadow = true; g.add(turret);
+    turret.position.set(tx, 0.40, 0); turret.castShadow = true; g.add(turret);
     const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.42, 8), gunMat);
     barrel.rotation.z = Math.PI / 2;
     barrel.position.set(tx + 0.22, 0.44, 0.07);
@@ -368,7 +339,6 @@ function makeShip(len) {
     const barrel2 = barrel.clone(); barrel2.position.z = -0.07; g.add(barrel2);
   }
 
-  // спасательные шлюпки
   const boatGeo = new THREE.CapsuleGeometry(0.08, 0.18, 4, 8);
   const boatMat = new THREE.MeshStandardMaterial({ color: 0xd9a24a, roughness: 0.8 });
   for (const side of [-1, 1]) {
@@ -378,26 +348,20 @@ function makeShip(len) {
     boat.castShadow = true; g.add(boat);
   }
 
-  // носовой флагшток
   const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.35, 6), darkMat);
-  flagPole.position.set(L * 0.40, 0.55, 0);
-  g.add(flagPole);
+  flagPole.position.set(L * 0.40, 0.55, 0); g.add(flagPole);
   const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.09),
     new THREE.MeshStandardMaterial({ color: 0xd94b4b, side: THREE.DoubleSide, roughness: 0.8 }));
-  flag.position.set(L * 0.40 + 0.08, 0.66, 0);
-  g.add(flag);
+  flag.position.set(L * 0.40 + 0.08, 0.66, 0); g.add(flag);
 
-  // якорная цепь (декоративная)
   const chain = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.015, 6, 10), gunMat);
-  chain.rotation.x = Math.PI / 2;
-  chain.position.set(L * 0.42, 0.14, 0.14);
-  g.add(chain);
+  chain.rotation.x = Math.PI / 2; chain.position.set(L * 0.42, 0.14, 0.14); g.add(chain);
 
   return g;
 }
 
 /* ============================================================
-   ФЛОТ
+   ЛОГИКА ФЛОТА
    ============================================================ */
 function emptyBoard() {
   return Array.from({ length: N }, () => Array.from({ length: N }, () => ({ hasShip: false, ship: null, shot: false })));
@@ -439,11 +403,16 @@ function randomFleet() {
 
 /* ============================================================
    ВИЗУАЛИЗАЦИЯ ФЛОТА
+   — ВАЖНО: корабли врага СКРЫТЫ (не добавляются в сцену).
    ============================================================ */
 const shipMeshes = { me: [], en: [] };
 function buildShipMeshes(boardName, fleet) {
   shipMeshes[boardName].forEach(m => scene.remove(m));
   shipMeshes[boardName] = [];
+
+  // ВРАГ: не рисуем корабли вообще
+  if (boardName === 'en') return;
+
   for (const ship of fleet) {
     const horiz = ship.cells.length === 1 ? true : ship.cells[0][0] !== ship.cells[1][0];
     const mesh = makeShip(ship.len);
@@ -452,7 +421,6 @@ function buildShipMeshes(boardName, fleet) {
     const w = cellToWorld(boardName, midX, midZ);
     mesh.position.set(w.x, 0, w.z);
     mesh.rotation.y = horiz ? 0 : Math.PI / 2;
-    // лёгкое покачивание
     mesh.userData.phase = Math.random() * Math.PI * 2;
     scene.add(mesh);
     shipMeshes[boardName].push(mesh);
@@ -495,20 +463,14 @@ let state = {
   turn: 'host', busy: false,
   my: null, en: null,
   myFleetAlive: 0, enFleetAlive: 0,
+  shotSeq: 0,          // порядковый номер выстрела для синхронизации
 };
-
-function clearScene() {
-  shipMeshes.me.forEach(m => scene.remove(m)); shipMeshes.me = [];
-  shipMeshes.en.forEach(m => scene.remove(m)); shipMeshes.en = [];
-  markers.me.forEach(m => scene.remove(m)); markers.me = [];
-  markers.en.forEach(m => scene.remove(m)); markers.en = [];
-}
 
 function newFleetForMe() {
   state.my = randomFleet();
-  state.en = randomFleet(); // временный враг, заменится по сети
+  state.en = randomFleet();
   buildShipMeshes('me', state.my.ships);
-  buildShipMeshes('en', state.en.ships);
+  // враг скрыт: buildShipMeshes('en', ...) ничего не рисует
   state.myFleetAlive = state.my.ships.reduce((s, x) => s + x.len, 0);
   state.enFleetAlive = state.en.ships.reduce((s, x) => s + x.len, 0);
   updateHUD();
@@ -576,7 +538,7 @@ function initChannel(roomCode) {
         onOpponentFleet(p.payload);
       })
       .on('broadcast', { event: 'shot' }, (p) => {
-        netLog('shot от ' + p.payload.from);
+        netLog('shot от ' + p.payload.from + ' seq=' + p.payload.seq);
         onOpponentShot(p.payload);
       })
       .subscribe((status, err) => {
@@ -605,7 +567,7 @@ function onOpponentFleet(payload) {
   for (const s of payload.ships) for (const [x, z] of s.cells) {
     state.en.board[z][x].hasShip = true; state.en.board[z][x].ship = s.id;
   }
-  buildShipMeshes('en', state.en.ships);
+  // ВАЖНО: вражеские корабли не рисуем
   state.enFleetAlive = state.en.ships.reduce((s, x) => s + x.len, 0);
   state.opponentReady = true;
   tryStartBattle();
@@ -616,13 +578,14 @@ function tryStartBattle() {
   if (state.myReady && state.opponentReady && state.phase !== 'battle' && state.phase !== 'over') {
     state.phase = 'battle';
     state.turn = 'host';
+    state.shotSeq = 0;
     updateHUD();
     document.getElementById('overlay').classList.add('hidden');
   }
 }
 
 /* ============================================================
-   СНАРЯД / ВЗРЫВ / КАМЕРА
+   СНАРЯД / ВЗРЫВ
    ============================================================ */
 const projectileMat = new THREE.MeshStandardMaterial({
   color: 0xffe08a, emissive: 0xffa500, emissiveIntensity: 1.8, roughness: 0.25
@@ -632,20 +595,19 @@ function spawnProjectile(from, to, onHit) {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), projectileMat);
   mesh.position.copy(from); mesh.castShadow = true; scene.add(mesh);
 
-  // шлейф
   const trailGeo = new THREE.BufferGeometry();
-  const trailPositions = new Float32Array(30 * 3);
   const trailLine = new THREE.Line(trailGeo,
     new THREE.LineBasicMaterial({ color: 0xffc266, transparent: true, opacity: 0.7 }));
   scene.add(trailLine);
 
   const apex = new THREE.Vector3().addVectors(from, to).multiplyScalar(0.5);
-  apex.y = Math.max(from.y, to.y) + 5.0;
+  apex.y = Math.max(from.y, to.y) + 7.0;   // выше дуга
   const curve = new THREE.QuadraticBezierCurve3(from, apex, to);
 
-  projectiles.push({ mesh, curve, t: 0, duration: 0.95, onHit, trailLine, trailGeo });
-  setTimeout(() => scene.remove(trailLine), 2000);
+  projectiles.push({ mesh, curve, t: 0, duration: 2.6, onHit, trailLine, trailGeo });
+  setTimeout(() => scene.remove(trailLine), 5000);
 }
+
 function explosion(pos) {
   const geo = new THREE.SphereGeometry(0.2, 14, 12);
   const mat = new THREE.MeshBasicMaterial({ color: 0xff8844, transparent: true, opacity: 0.95 });
@@ -664,22 +626,42 @@ function explosion(pos) {
   anim();
 }
 
-let camAnim = null;
+/* ============================================================
+   КАМЕРА: СЛЕЖЕНИЕ ЗА СНАРЯДОМ
+   ============================================================ */
+// Два режима: свободная камера (OrbitControls) и «слежение» (управляем сами).
+let cameraMode = 'free';  // 'free' | 'follow'
+let followTarget = null;  // объект, за которым следим (снаряд)
+let followOffset = new THREE.Vector3(0, 4, 7); // смещение камеры относительно снаряда
+let flyAnim = null;
+
 function flyCameraTo(targetPos, lookAt, dur = 0.85) {
-  camAnim = {
+  flyAnim = {
     from: camera.position.clone(), to: targetPos.clone(),
     lookFrom: controls.target.clone(), lookTo: lookAt.clone(),
     t: 0, dur
   };
 }
-function updateCameraAnim(dt) {
-  if (!camAnim) return;
-  camAnim.t += dt / camAnim.dur;
-  const k = Math.min(1, camAnim.t);
+function updateFlyAnim(dt) {
+  if (!flyAnim) return;
+  flyAnim.t += dt / flyAnim.dur;
+  const k = Math.min(1, flyAnim.t);
   const e = k * k * (3 - 2 * k);
-  camera.position.lerpVectors(camAnim.from, camAnim.to, e);
-  controls.target.lerpVectors(camAnim.lookFrom, camAnim.lookTo, e);
-  if (k >= 1) camAnim = null;
+  camera.position.lerpVectors(flyAnim.from, flyAnim.to, e);
+  controls.target.lerpVectors(flyAnim.lookFrom, flyAnim.lookTo, e);
+  if (k >= 1) flyAnim = null;
+}
+
+/* Камера следит за снарядом */
+function enterFollowMode(projectileMesh) {
+  cameraMode = 'follow';
+  followTarget = projectileMesh;
+  controls.enabled = false;   // отключаем OrbitControls на время полёта
+}
+function exitFollowMode() {
+  cameraMode = 'free';
+  followTarget = null;
+  controls.enabled = true;
 }
 
 /* ============================================================
@@ -690,6 +672,7 @@ function playShotAnimation(shooterIsMe, x, z, hit, onDone) {
   const shooterBoard = shooterIsMe ? 'me' : 'en';
   const shooterFleet = shooterIsMe ? state.my.ships : state.en.ships;
   const shooterGrid = shooterIsMe ? state.my.board : state.en.board;
+
   const alive = shooterFleet.filter(s => s.cells.some(([cx, cz]) => !shooterGrid[cz][cx].shot));
   const shooter = alive[Math.floor(Math.random() * alive.length)];
 
@@ -702,18 +685,42 @@ function playShotAnimation(shooterIsMe, x, z, hit, onDone) {
   }
   const to = cellToWorld(targetBoard, x, z); to.y = 0.25;
 
+  // 1) Сначала камера летит к стреляющему кораблю
   const camOffset = shooterIsMe ? new THREE.Vector3(0, 3, 5.5) : new THREE.Vector3(0, 3, -5.5);
   const camPos = from.clone().add(camOffset);
   camPos.y = Math.max(camPos.y, 3.2);
   flyCameraTo(camPos, to.clone(), 0.85);
 
+  // 2) Через 0.7с — выстрел. Снаряд летит 2.6с. Камера следит за ним.
   setTimeout(() => {
-    spawnProjectile(from, to, () => {
-      if (hit) explosion(to.clone().setY(0.3));
-      addMarker(targetBoard, x, z, hit);
-      setTimeout(() => flyCameraTo(new THREE.Vector3(0, 34, 30), new THREE.Vector3(0, 0, 0), 1.0), 350);
-      setTimeout(onDone, 1300);
-    });
+    // Создаём снаряд с колбэком
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), projectileMat);
+    mesh.position.copy(from); mesh.castShadow = true; scene.add(mesh);
+
+    const trailGeo = new THREE.BufferGeometry();
+    const trailLine = new THREE.Line(trailGeo,
+      new THREE.LineBasicMaterial({ color: 0xffc266, transparent: true, opacity: 0.7 }));
+    scene.add(trailLine);
+
+    const apex = new THREE.Vector3().addVectors(from, to).multiplyScalar(0.5);
+    apex.y = Math.max(from.y, to.y) + 7.0;
+    const curve = new THREE.QuadraticBezierCurve3(from, apex, to);
+
+    const p = {
+      mesh, curve, t: 0, duration: 2.6, trailLine, trailGeo,
+      onHit: () => {
+        // Снаряд долетел
+        if (hit) explosion(to.clone().setY(0.3));
+        addMarker(targetBoard, x, z, hit);
+
+        // Выходим из слежения и возвращаем камеру на обзор
+        exitFollowMode();
+        setTimeout(() => flyCameraTo(new THREE.Vector3(0, 34, 30), new THREE.Vector3(0, 0, 0), 1.0), 100);
+        setTimeout(onDone, 1300);
+      }
+    };
+    projectiles.push(p);
+    enterFollowMode(mesh);
   }, 700);
 }
 
@@ -739,7 +746,14 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   state.en.board[z][x].shot = true;
   const hit = state.en.board[z][x].hasShip;
 
-  channel.send({ type: 'broadcast', event: 'shot', payload: { from: state.myRole, x, z } });
+  // Сразу передаём ход оппоненту (по сети) и фиксируем seq
+  state.shotSeq++;
+  channel.send({ type: 'broadcast', event: 'shot', payload: { from: state.myRole, x, z, seq: state.shotSeq } });
+
+  // ВАЖНО: переключаем turn СРАЗУ, а не после анимации,
+  // чтобы не было рассинхрона, если оппонент выстрелит раньше, чем у нас закончится анимация
+  state.turn = state.myRole === 'host' ? 'guest' : 'host';
+  updateHUD();
 
   playShotAnimation(true, x, z, hit, () => {
     if (hit) state.enFleetAlive--;
@@ -749,7 +763,6 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
       return;
     }
     state.busy = false;
-    state.turn = state.myRole === 'host' ? 'guest' : 'host';
     updateHUD();
   });
 });
@@ -760,11 +773,19 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
 function onOpponentShot(payload) {
   if (payload.from === state.myRole) return;
   if (state.phase !== 'battle') return;
-  const { x, z } = payload;
+
+  const { x, z, seq } = payload;
+
+  // Защита от дублей
   const cell = state.my.board[z][x];
   if (cell.shot) return;
   cell.shot = true;
   const hit = cell.hasShip;
+
+  // Ход оппонента — значит теперь снова НАШ ход.
+  // Переключаем turn сразу, не дожидаясь анимации.
+  state.turn = state.myRole;
+  updateHUD();
 
   state.busy = true;
   playShotAnimation(false, x, z, hit, () => {
@@ -775,7 +796,6 @@ function onOpponentShot(payload) {
       return;
     }
     state.busy = false;
-    state.turn = state.myRole === 'host' ? 'guest' : 'host';
     updateHUD();
   });
 }
@@ -807,8 +827,6 @@ async function boot() {
   if (!roomCode) {
     roomCode = genCode();
     state.myRole = 'host';
-    // НЕ используем history.replaceState — он падает в file:// и iframe
-    // просто показываем код
   } else {
     state.myRole = 'guest';
   }
@@ -865,8 +883,8 @@ function animate(now) {
 
   waterUniforms.uTime.value = t;
 
-  // покачивание кораблей
-  for (const arr of [shipMeshes.me, shipMeshes.en]) {
+  // покачивание кораблей (только своих — вражеские не рисуются)
+  for (const arr of [shipMeshes.me]) {
     for (const m of arr) {
       if (m.userData.phase === undefined) continue;
       m.position.y = Math.sin(t * 1.1 + m.userData.phase) * 0.035;
@@ -874,24 +892,36 @@ function animate(now) {
     }
   }
 
-  // снаряды + шлейф
+  // снаряды
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const p = projectiles[i];
-    p.t += dt / p.duration;
-    const k = Math.min(1, p.t);
-    const pos = p.curve.getPoint(k);
+    // ease-out: замедляется к концу — «наслаждаемся» полётом
+    const linearK = Math.min(1, p.t / p.duration);
+    const k = 1 - Math.pow(1 - linearK, 2.2);   // плавное замедление
+    p.t += dt;
+    const pos = p.curve.getPoint(linearK);
     p.mesh.position.copy(pos);
 
-    // обновляем шлейф
+    // шлейф
     const pts = [];
-    const startK = Math.max(0, k - 0.12);
+    const startK = Math.max(0, linearK - 0.10);
     for (let j = 0; j < 15; j++) {
-      const kk = startK + (k - startK) * (j / 14);
+      const kk = startK + (linearK - startK) * (j / 14);
       pts.push(p.curve.getPoint(Math.max(0, kk)));
     }
     p.trailGeo.setFromPoints(pts);
 
-    if (k >= 1) {
+    // КАМЕРА СЛЕДИТ ЗА СНАРЯДОМ
+    if (cameraMode === 'follow' && followTarget === p.mesh) {
+      // смещение камеры — сбоку-сверху от снаряда, смотрим на снаряд
+      const offset = followOffset;
+      const desired = pos.clone().add(offset);
+      camera.position.lerp(desired, 0.12);       // плавно догоняем
+      controls.target.lerp(pos, 0.25);           // смотрим на снаряд
+      camera.lookAt(controls.target);
+    }
+
+    if (p.t >= p.duration) {
       scene.remove(p.mesh);
       scene.remove(p.trailLine);
       if (p.onHit) p.onHit();
@@ -899,8 +929,11 @@ function animate(now) {
     }
   }
 
-  updateCameraAnim(dt);
-  controls.update();
+  if (cameraMode === 'free') {
+    updateFlyAnim(dt);
+    controls.update();
+  }
+
   renderer.render(scene, camera);
 }
 requestAnimationFrame(animate);
