@@ -402,15 +402,12 @@ function randomFleet() {
 }
 
 /* ============================================================
-   ВИЗУАЛИЗАЦИЯ ФЛОТА
-   — ВАЖНО: корабли врага СКРЫТЫ (не добавляются в сцену).
+   ВИЗУАЛИЗАЦИЯ ФЛОТА (враг скрыт)
    ============================================================ */
 const shipMeshes = { me: [], en: [] };
 function buildShipMeshes(boardName, fleet) {
   shipMeshes[boardName].forEach(m => scene.remove(m));
   shipMeshes[boardName] = [];
-
-  // ВРАГ: не рисуем корабли вообще
   if (boardName === 'en') return;
 
   for (const ship of fleet) {
@@ -456,21 +453,33 @@ function addMarker(boardName, x, z, hit) {
 
 /* ============================================================
    СОСТОЯНИЕ
+   — ЕДИНЫЙ ИСТОЧНИК ПРАВДЫ О ХОДЕ: seq + lastShooter
    ============================================================ */
 let state = {
-  phase: 'waiting', myRole: null, room: null,
-  myReady: false, opponentReady: false,
-  turn: 'host', busy: false,
+  phase: 'waiting',
+  myRole: null,
+  room: null,
+  myReady: false,
+  opponentReady: false,
+  busy: false,
   my: null, en: null,
   myFleetAlive: 0, enFleetAlive: 0,
-  shotSeq: 0,          // порядковый номер выстрела для синхронизации
+
+  // Ход определяется этими двумя полями:
+  seq: 0,             // номер последнего выстрела
+  lastShooter: null,  // 'host' | 'guest' | null
+  // Чей ход = тот, кто НЕ lastShooter. Вычисляется в isMyTurn().
 };
+
+function isMyTurn() {
+  if (state.phase !== 'battle') return false;
+  return state.lastShooter !== state.myRole;
+}
 
 function newFleetForMe() {
   state.my = randomFleet();
   state.en = randomFleet();
   buildShipMeshes('me', state.my.ships);
-  // враг скрыт: buildShipMeshes('en', ...) ничего не рисует
   state.myFleetAlive = state.my.ships.reduce((s, x) => s + x.len, 0);
   state.enFleetAlive = state.en.ships.reduce((s, x) => s + x.len, 0);
   updateHUD();
@@ -502,7 +511,7 @@ function updateHUD() {
   if (state.phase === 'waiting') $status.textContent = 'Ждём второго игрока…';
   else if (state.phase === 'placement') $status.textContent = 'Расстановка — нажми «В бой!» в окне.';
   else if (state.phase === 'battle') {
-    $status.innerHTML = state.turn === state.myRole
+    $status.innerHTML = isMyTurn()
       ? 'Твой ход: кликни по <b>вражескому полю</b>.'
       : 'Ход противника…';
   } else if (state.phase === 'over') {
@@ -514,6 +523,7 @@ function updateHUD() {
    СЕТЬ
    ============================================================ */
 let channel = null;
+let syncTimer = null;
 
 function initChannel(roomCode) {
   return new Promise((resolve, reject) => {
@@ -541,6 +551,9 @@ function initChannel(roomCode) {
         netLog('shot от ' + p.payload.from + ' seq=' + p.payload.seq);
         onOpponentShot(p.payload);
       })
+      .on('broadcast', { event: 'sync' }, (p) => {
+        onSync(p.payload);
+      })
       .subscribe((status, err) => {
         netLog('subscribe: ' + status + (err ? ' ' + JSON.stringify(err) : ''));
         if (status === 'SUBSCRIBED') {
@@ -555,6 +568,35 @@ function initChannel(roomCode) {
   });
 }
 
+function startSync() {
+  if (syncTimer) return;
+  syncTimer = setInterval(() => {
+    if (state.phase !== 'battle') return;
+    channel.send({
+      type: 'broadcast', event: 'sync',
+      payload: { from: state.myRole, seq: state.seq, lastShooter: state.lastShooter }
+    });
+  }, 1500);
+}
+
+function onSync(payload) {
+  if (payload.from === state.myRole) return;
+  if (state.phase !== 'battle') return;
+  // Берём большее seq — это «свежее» состояние
+  if (payload.seq > state.seq) {
+    state.seq = payload.seq;
+    state.lastShooter = payload.lastShooter;
+    netLog('sync: догнали до seq=' + state.seq + ' last=' + state.lastShooter);
+    updateHUD();
+  } else if (payload.seq === state.seq && state.lastShooter !== payload.lastShooter && payload.lastShooter) {
+    // одинаковый seq, но разные lastShooter — берём хост-версию
+    if (state.myRole === 'guest') {
+      state.lastShooter = payload.lastShooter;
+      updateHUD();
+    }
+  }
+}
+
 function onOpponentReady() {
   state.opponentReady = true;
   document.getElementById('ovHint').textContent = 'Соперник подключён!';
@@ -567,7 +609,6 @@ function onOpponentFleet(payload) {
   for (const s of payload.ships) for (const [x, z] of s.cells) {
     state.en.board[z][x].hasShip = true; state.en.board[z][x].ship = s.id;
   }
-  // ВАЖНО: вражеские корабли не рисуем
   state.enFleetAlive = state.en.ships.reduce((s, x) => s + x.len, 0);
   state.opponentReady = true;
   tryStartBattle();
@@ -577,10 +618,11 @@ function onOpponentFleet(payload) {
 function tryStartBattle() {
   if (state.myReady && state.opponentReady && state.phase !== 'battle' && state.phase !== 'over') {
     state.phase = 'battle';
-    state.turn = 'host';
-    state.shotSeq = 0;
+    state.seq = 0;
+    state.lastShooter = 'guest'; // хост ходит первым → lastShooter = гость
     updateHUD();
     document.getElementById('overlay').classList.add('hidden');
+    startSync();
   }
 }
 
@@ -591,22 +633,6 @@ const projectileMat = new THREE.MeshStandardMaterial({
   color: 0xffe08a, emissive: 0xffa500, emissiveIntensity: 1.8, roughness: 0.25
 });
 const projectiles = [];
-function spawnProjectile(from, to, onHit) {
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), projectileMat);
-  mesh.position.copy(from); mesh.castShadow = true; scene.add(mesh);
-
-  const trailGeo = new THREE.BufferGeometry();
-  const trailLine = new THREE.Line(trailGeo,
-    new THREE.LineBasicMaterial({ color: 0xffc266, transparent: true, opacity: 0.7 }));
-  scene.add(trailLine);
-
-  const apex = new THREE.Vector3().addVectors(from, to).multiplyScalar(0.5);
-  apex.y = Math.max(from.y, to.y) + 7.0;   // выше дуга
-  const curve = new THREE.QuadraticBezierCurve3(from, apex, to);
-
-  projectiles.push({ mesh, curve, t: 0, duration: 2.6, onHit, trailLine, trailGeo });
-  setTimeout(() => scene.remove(trailLine), 5000);
-}
 
 function explosion(pos) {
   const geo = new THREE.SphereGeometry(0.2, 14, 12);
@@ -627,12 +653,11 @@ function explosion(pos) {
 }
 
 /* ============================================================
-   КАМЕРА: СЛЕЖЕНИЕ ЗА СНАРЯДОМ
+   КАМЕРА
    ============================================================ */
-// Два режима: свободная камера (OrbitControls) и «слежение» (управляем сами).
-let cameraMode = 'free';  // 'free' | 'follow'
-let followTarget = null;  // объект, за которым следим (снаряд)
-let followOffset = new THREE.Vector3(0, 4, 7); // смещение камеры относительно снаряда
+let cameraMode = 'free';
+let followTarget = null;
+let followOffset = new THREE.Vector3(0, 4, 7);
 let flyAnim = null;
 
 function flyCameraTo(targetPos, lookAt, dur = 0.85) {
@@ -652,11 +677,10 @@ function updateFlyAnim(dt) {
   if (k >= 1) flyAnim = null;
 }
 
-/* Камера следит за снарядом */
 function enterFollowMode(projectileMesh) {
   cameraMode = 'follow';
   followTarget = projectileMesh;
-  controls.enabled = false;   // отключаем OrbitControls на время полёта
+  controls.enabled = false;
 }
 function exitFollowMode() {
   cameraMode = 'free';
@@ -685,15 +709,12 @@ function playShotAnimation(shooterIsMe, x, z, hit, onDone) {
   }
   const to = cellToWorld(targetBoard, x, z); to.y = 0.25;
 
-  // 1) Сначала камера летит к стреляющему кораблю
   const camOffset = shooterIsMe ? new THREE.Vector3(0, 3, 5.5) : new THREE.Vector3(0, 3, -5.5);
   const camPos = from.clone().add(camOffset);
   camPos.y = Math.max(camPos.y, 3.2);
   flyCameraTo(camPos, to.clone(), 0.85);
 
-  // 2) Через 0.7с — выстрел. Снаряд летит 2.6с. Камера следит за ним.
   setTimeout(() => {
-    // Создаём снаряд с колбэком
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), projectileMat);
     mesh.position.copy(from); mesh.castShadow = true; scene.add(mesh);
 
@@ -709,11 +730,8 @@ function playShotAnimation(shooterIsMe, x, z, hit, onDone) {
     const p = {
       mesh, curve, t: 0, duration: 2.6, trailLine, trailGeo,
       onHit: () => {
-        // Снаряд долетел
         if (hit) explosion(to.clone().setY(0.3));
         addMarker(targetBoard, x, z, hit);
-
-        // Выходим из слежения и возвращаем камеру на обзор
         exitFollowMode();
         setTimeout(() => flyCameraTo(new THREE.Vector3(0, 34, 30), new THREE.Vector3(0, 0, 0), 1.0), 100);
         setTimeout(onDone, 1300);
@@ -725,13 +743,13 @@ function playShotAnimation(shooterIsMe, x, z, hit, onDone) {
 }
 
 /* ============================================================
-   КЛИК ПО ВРАЖЕСКОМУ ПОЛЮ
+   МОЙ ВЫСТРЕЛ
    ============================================================ */
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 renderer.domElement.addEventListener('pointerdown', (e) => {
   if (state.phase !== 'battle' || state.busy) return;
-  if (state.turn !== state.myRole) return;
+  if (!isMyTurn()) return;
 
   pointer.x = (e.clientX / innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / innerHeight) * 2 + 1;
@@ -746,14 +764,15 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   state.en.board[z][x].shot = true;
   const hit = state.en.board[z][x].hasShip;
 
-  // Сразу передаём ход оппоненту (по сети) и фиксируем seq
-  state.shotSeq++;
-  channel.send({ type: 'broadcast', event: 'shot', payload: { from: state.myRole, x, z, seq: state.shotSeq } });
-
-  // ВАЖНО: переключаем turn СРАЗУ, а не после анимации,
-  // чтобы не было рассинхрона, если оппонент выстрелит раньше, чем у нас закончится анимация
-  state.turn = state.myRole === 'host' ? 'guest' : 'host';
+  // ЕДИНЫЙ ИСТОЧНИК ПРАВДЫ: seq++ и lastShooter = я
+  state.seq++;
+  state.lastShooter = state.myRole;
   updateHUD();
+
+  channel.send({
+    type: 'broadcast', event: 'shot',
+    payload: { from: state.myRole, x, z, seq: state.seq, hit }
+  });
 
   playShotAnimation(true, x, z, hit, () => {
     if (hit) state.enFleetAlive--;
@@ -768,7 +787,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
 });
 
 /* ============================================================
-   ХОД ОППОНЕНТА
+   ВЫСТРЕЛ ОППОНЕНТА
    ============================================================ */
 function onOpponentShot(payload) {
   if (payload.from === state.myRole) return;
@@ -776,15 +795,27 @@ function onOpponentShot(payload) {
 
   const { x, z, seq } = payload;
 
-  // Защита от дублей
+  // Защита от дублей и от «старых» сообщений
+  if (seq <= state.seq) {
+    netLog('shot seq=' + seq + ' устарел (у нас ' + state.seq + ') — игнор');
+    return;
+  }
   const cell = state.my.board[z][x];
-  if (cell.shot) return;
+  if (cell.shot) {
+    // Клетка уже простреляна, но seq больше — всё равно синхронизируем seq,
+    // чтобы не залипнуть в ожидании
+    state.seq = seq;
+    state.lastShooter = payload.from;
+    updateHUD();
+    return;
+  }
+
   cell.shot = true;
   const hit = cell.hasShip;
 
-  // Ход оппонента — значит теперь снова НАШ ход.
-  // Переключаем turn сразу, не дожидаясь анимации.
-  state.turn = state.myRole;
+  // Синхронизируем ход: оппонент выстрелил → теперь наш ход
+  state.seq = seq;
+  state.lastShooter = payload.from;
   updateHUD();
 
   state.busy = true;
@@ -824,12 +855,8 @@ let roomCode = (params.get('room') || '').toUpperCase() || null;
 function genCode() { return Math.random().toString(36).slice(2, 6).toUpperCase(); }
 
 async function boot() {
-  if (!roomCode) {
-    roomCode = genCode();
-    state.myRole = 'host';
-  } else {
-    state.myRole = 'guest';
-  }
+  if (!roomCode) { roomCode = genCode(); state.myRole = 'host'; }
+  else { state.myRole = 'guest'; }
   state.room = roomCode;
 
   document.getElementById('roomCode').textContent = roomCode;
@@ -846,7 +873,7 @@ async function boot() {
     netLog('✅ подписка активна');
   } catch (e) {
     netLog('❌ ошибка сети: ' + e);
-    document.getElementById('ovText').textContent = 'Ошибка сети: ' + e + '. Проверь, включён ли Realtime в проекте Supabase, и открой консоль (F12).';
+    document.getElementById('ovText').textContent = 'Ошибка сети: ' + e + '. Проверь Realtime в Supabase, открой консоль (F12).';
     return;
   }
 
@@ -883,7 +910,6 @@ function animate(now) {
 
   waterUniforms.uTime.value = t;
 
-  // покачивание кораблей (только своих — вражеские не рисуются)
   for (const arr of [shipMeshes.me]) {
     for (const m of arr) {
       if (m.userData.phase === undefined) continue;
@@ -892,17 +918,13 @@ function animate(now) {
     }
   }
 
-  // снаряды
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const p = projectiles[i];
-    // ease-out: замедляется к концу — «наслаждаемся» полётом
     const linearK = Math.min(1, p.t / p.duration);
-    const k = 1 - Math.pow(1 - linearK, 2.2);   // плавное замедление
     p.t += dt;
     const pos = p.curve.getPoint(linearK);
     p.mesh.position.copy(pos);
 
-    // шлейф
     const pts = [];
     const startK = Math.max(0, linearK - 0.10);
     for (let j = 0; j < 15; j++) {
@@ -911,13 +933,10 @@ function animate(now) {
     }
     p.trailGeo.setFromPoints(pts);
 
-    // КАМЕРА СЛЕДИТ ЗА СНАРЯДОМ
     if (cameraMode === 'follow' && followTarget === p.mesh) {
-      // смещение камеры — сбоку-сверху от снаряда, смотрим на снаряд
-      const offset = followOffset;
-      const desired = pos.clone().add(offset);
-      camera.position.lerp(desired, 0.12);       // плавно догоняем
-      controls.target.lerp(pos, 0.25);           // смотрим на снаряд
+      const desired = pos.clone().add(followOffset);
+      camera.position.lerp(desired, 0.12);
+      controls.target.lerp(pos, 0.25);
       camera.lookAt(controls.target);
     }
 
