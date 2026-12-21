@@ -18,16 +18,17 @@
   .bottom { display: flex; justify-content: center; }
   .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 40%, rgba(10,40,70,.75), rgba(2,8,14,.92)); z-index: 10; pointer-events: auto; }
   .overlay.hidden { display: none; }
-  .card { max-width: 520px; width: calc(100% - 40px); background: rgba(9,28,46,.95); border: 1px solid rgba(120,200,255,.3); border-radius: 16px; padding: 26px 28px; box-shadow: 0 20px 60px rgba(0,0,0,.55); text-align: center; }
+  .card { max-width: 560px; width: calc(100% - 40px); background: rgba(9,28,46,.95); border: 1px solid rgba(120,200,255,.3); border-radius: 16px; padding: 26px 28px; box-shadow: 0 20px 60px rgba(0,0,0,.55); text-align: center; }
   .card h1 { margin: 0 0 10px; font-size: 26px; }
   .card p { margin: 8px 0; color: #a9c9dd; font-size: 14px; line-height: 1.5; }
-  input { width: 100%; margin-top: 10px; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(120,200,255,.35); background: rgba(0,0,0,.25); color: #eaf6ff; font-size: 15px; text-align: center; letter-spacing: .2em; }
+  .code { font-family: ui-monospace, monospace; font-size: 22px; letter-spacing: .3em; color: #ffd166; margin: 8px 0; }
+  .net { margin-top: 10px; font-family: ui-monospace, monospace; font-size: 11px; color: #7fa8c0; text-align: left; white-space: pre-wrap; max-height: 90px; overflow: auto; background: rgba(0,0,0,.25); padding: 8px 10px; border-radius: 8px; }
   button { margin-top: 16px; cursor: pointer; background: linear-gradient(180deg, #2ea8ff, #0b7fd4); border: none; color: #fff; font-weight: 600; font-size: 15px; padding: 12px 26px; border-radius: 10px; box-shadow: 0 6px 18px rgba(20,140,240,.4); transition: transform .12s, filter .12s; }
   button:hover { filter: brightness(1.12); transform: translateY(-1px); }
   button:active { transform: translateY(1px); }
+  button:disabled { opacity: .45; cursor: default; transform: none; filter: none; }
   button.ghost { background: rgba(255,255,255,.08); box-shadow: none; border: 1px solid rgba(255,255,255,.18); }
   .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-  .code { font-family: ui-monospace, monospace; font-size: 22px; letter-spacing: .3em; color: #ffd166; margin: 8px 0; }
 </style>
 </head>
 <body>
@@ -38,7 +39,7 @@
     <div class="panel"><h3>Мой флот</h3><div id="myFleet">—</div></div>
     <div class="panel"><h3>Флот врага</h3><div id="enFleet">—</div></div>
   </div>
-  <div class="bottom"><div class="panel status" id="status">Подключение…</div></div>
+  <div class="bottom"><div class="panel status" id="status">Загрузка…</div></div>
 </div>
 
 <div class="overlay" id="overlay">
@@ -47,7 +48,7 @@
     <p id="ovText">Создаём комнату…</p>
     <div class="code" id="roomCode"></div>
     <p id="ovHint" style="font-size:13px;color:#7fa8c0"></p>
-    <input id="roomInput" placeholder="ИЛИ ВВЕДИ КОД КОМНАТЫ" maxlength="4" />
+    <div class="net" id="netLog"></div>
     <div class="row">
       <button id="btnRandom" class="ghost">Случайная расстановка</button>
       <button id="btnStart">В бой!</button>
@@ -69,7 +70,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createClient } from '@supabase/supabase-js';
 
 /* ============================================================
-   SUPABASE — твой ключ
+   SUPABASE
    ============================================================ */
 const SUPABASE_URL = 'https://frfojxaqpbssldoschcm.supabase.co';
 const SUPABASE_KEY = 'sb_publishable__DAOtsbJgsZbC5vpMcYEbA_4yCcsnFP';
@@ -84,34 +85,37 @@ const MY_OFFSET = new THREE.Vector3(0, 0, -N * CELL / 2 - 3.5);
 const EN_OFFSET = new THREE.Vector3(0, 0,  N * CELL / 2 + 3.5);
 
 /* ============================================================
-   3D СЦЕНА (без изменений)
+   РЕНДЕР / СЦЕНА
    ============================================================ */
 const app = document.getElementById('app');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
 app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x06131f);
-scene.fog = new THREE.Fog(0x06131f, 42, 95);
+scene.fog = new THREE.FogExp2(0x06131f, 0.008);
 
-const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 500);
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 600);
 camera.position.set(0, 34, 30);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0, 0, 0);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.maxPolarAngle = Math.PI * 0.48;
-controls.minDistance = 8; controls.maxDistance = 70;
+controls.minDistance = 8; controls.maxDistance = 75;
 controls.enablePan = false;
 
-scene.add(new THREE.HemisphereLight(0x9fd8ff, 0x0a2233, 1.0));
-const sun = new THREE.DirectionalLight(0xfff2d0, 2.1);
-sun.position.set(16, 30, 14);
+/* Свет */
+scene.add(new THREE.HemisphereLight(0x9fd8ff, 0x0a2233, 0.9));
+const sun = new THREE.DirectionalLight(0xfff2d0, 2.4);
+sun.position.set(18, 32, 14);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 const sd = 26;
@@ -120,13 +124,119 @@ sun.shadow.camera.top = sd; sun.shadow.camera.bottom = -sd;
 sun.shadow.camera.far = 90; sun.shadow.bias = -0.0005;
 scene.add(sun);
 
-const waterGeo = new THREE.PlaneGeometry(220, 220, 120, 120);
+// легкий заполняющий холодный свет с противоположной стороны
+const fill = new THREE.DirectionalLight(0x4aa3ff, 0.6);
+fill.position.set(-16, 10, -12);
+scene.add(fill);
+
+/* ============================================================
+   ВОДА НА ШЕЙДЕРЕ
+   ============================================================ */
+const waterGeo = new THREE.PlaneGeometry(260, 260, 200, 200);
 waterGeo.rotateX(-Math.PI / 2);
-const waterMat = new THREE.MeshStandardMaterial({ color: 0x0d3b5c, roughness: 0.35, metalness: 0.35 });
+
+const waterUniforms = {
+  uTime: { value: 0 },
+  uDeepColor: { value: new THREE.Color(0x041a2b) },
+  uShallowColor: { value: new THREE.Color(0x0e4a73) },
+  uFoamColor: { value: new THREE.Color(0xbfe9ff) },
+  uSunDir: { value: new THREE.Vector3(18, 32, 14).normalize() },
+  uSunColor: { value: new THREE.Color(0xfff2d0) },
+};
+
+const waterMat = new THREE.ShaderMaterial({
+  uniforms: waterUniforms,
+  transparent: true,
+  vertexShader: `
+    uniform float uTime;
+    varying vec3 vWorldPos;
+    varying vec3 vNormal;
+    varying float vFoam;
+
+    // волна Герстнера
+    vec3 gerstner(vec3 p, vec2 dir, float steepness, float wavelength, float speed, inout float foam) {
+      float k = 6.283185 / wavelength;
+      float c = sqrt(9.8 / k) * speed;
+      vec2 d = normalize(dir);
+      float f = k * (dot(d, p.xz) - c * uTime);
+      float a = steepness / k;
+      foam += max(0.0, sin(f) * 0.5 + 0.5) * 0.15;
+      return vec3(d.x * a * cos(f), a * sin(f), d.y * a * cos(f));
+    }
+
+    void main() {
+      vec3 p = position;
+      float foam = 0.0;
+      vec3 offset = vec3(0.0);
+      offset += gerstner(p, vec2( 1.0,  0.3), 0.16, 14.0, 1.0, foam);
+      offset += gerstner(p, vec2(-0.7,  1.0), 0.13,  9.0, 1.15, foam);
+      offset += gerstner(p, vec2( 0.4, -1.0), 0.10,  5.0, 1.35, foam);
+      p += offset;
+
+      vWorldPos = (modelMatrix * vec4(p, 1.0)).xyz;
+      vFoam = foam;
+
+      // нормаль через конечные разности
+      float e = 0.35;
+      vec3 px = position + vec3(e, 0.0, 0.0);
+      vec3 pz = position + vec3(0.0, 0.0, e);
+      float f2 = 0.0;
+      vec3 ox = gerstner(px, vec2( 1.0,  0.3), 0.16, 14.0, 1.0, f2)
+              + gerstner(px, vec2(-0.7,  1.0), 0.13,  9.0, 1.15, f2)
+              + gerstner(px, vec2( 0.4, -1.0), 0.10,  5.0, 1.35, f2);
+      vec3 oz = gerstner(pz, vec2( 1.0,  0.3), 0.16, 14.0, 1.0, f2)
+              + gerstner(pz, vec2(-0.7,  1.0), 0.13,  9.0, 1.15, f2)
+              + gerstner(pz, vec2( 0.4, -1.0), 0.10,  5.0, 1.35, f2);
+      vec3 n = normalize(cross(vec3(e, ox.y, 0.0), vec3(0.0, oz.y, e)));
+
+      vNormal = normalize(mat3(modelMatrix) * n);
+
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uDeepColor;
+    uniform vec3 uShallowColor;
+    uniform vec3 uFoamColor;
+    uniform vec3 uSunDir;
+    uniform vec3 uSunColor;
+    uniform float uTime;
+    varying vec3 vWorldPos;
+    varying vec3 vNormal;
+    varying float vFoam;
+
+    void main() {
+      vec3 V = normalize(cameraPosition - vWorldPos);
+      vec3 N = normalize(vNormal);
+      float ndv = clamp(dot(N, V), 0.0, 1.0);
+
+      // глубина / цвет
+      vec3 base = mix(uDeepColor, uShallowColor, pow(ndv, 1.5));
+      // френель
+      float fres = pow(1.0 - ndv, 3.0);
+      vec3 sky = vec3(0.22, 0.48, 0.72);
+      vec3 col = mix(base, sky, fres * 0.7);
+
+      // солнечный блик
+      vec3 H = normalize(V + uSunDir);
+      float spec = pow(max(dot(N, H), 0.0), 180.0);
+      col += uSunColor * spec * 1.1;
+
+      // пена
+      float foamMask = smoothstep(0.55, 0.95, vFoam) * 0.45;
+      col = mix(col, uFoamColor, foamMask);
+
+      // подводное затухание для читаемости
+      col = mix(col, uDeepColor, 0.15);
+
+      gl_FragColor = vec4(col, 0.97);
+    }
+  `,
+});
 const water = new THREE.Mesh(waterGeo, waterMat);
-water.position.y = -0.35; water.receiveShadow = true;
+water.position.y = -0.5;
+water.receiveShadow = true;
 scene.add(water);
-const baseWater = waterGeo.attributes.position.array.slice();
 
 /* ============================================================
    ПОЛЯ
@@ -141,10 +251,12 @@ function cellToWorld(board, x, z) {
 function makeGrid(board, color) {
   const group = new THREE.Group();
   const off = board === 'me' ? MY_OFFSET : EN_OFFSET;
-  const padGeo = new THREE.PlaneGeometry(N * CELL + 1.2, N * CELL + 1.2);
+  const padGeo = new THREE.PlaneGeometry(N * CELL + 1.4, N * CELL + 1.4);
   padGeo.rotateX(-Math.PI / 2);
-  const pad = new THREE.Mesh(padGeo, new THREE.MeshStandardMaterial({ color: 0x0a2c46, roughness: 0.9, transparent: true, opacity: 0.85 }));
-  pad.position.set(off.x, -0.28, off.z);
+  const pad = new THREE.Mesh(padGeo, new THREE.MeshStandardMaterial({
+    color: 0x0a2c46, roughness: 0.9, transparent: true, opacity: 0.82
+  }));
+  pad.position.set(off.x, -0.26, off.z);
   pad.receiveShadow = true; group.add(pad);
 
   const pts = [];
@@ -173,31 +285,119 @@ const myField = makeGrid('me', 0x63c8ff);
 const enemyField = makeGrid('en', 0xff8f6b);
 
 /* ============================================================
-   КОРАБЛИ
+   ДЕТАЛЬНЫЕ КОРАБЛИ
    ============================================================ */
-function createShipMesh(len) {
+function makeShip(len) {
   const g = new THREE.Group();
-  const hull = new THREE.Mesh(new THREE.CapsuleGeometry(0.30, Math.max(0.1, len * CELL - 0.7), 6, 12),
-    new THREE.MeshStandardMaterial({ color: 0xb9c7d4, roughness: 0.55, metalness: 0.35 }));
-  hull.rotation.z = Math.PI / 2; hull.scale.set(1, 1, 0.55); hull.position.y = 0.16;
-  hull.castShadow = true; hull.receiveShadow = true; g.add(hull);
+  const L = len * CELL - 0.55;   // длина корпуса
+  const W = 0.52;                // ширина
 
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(len * CELL - 0.75, 0.06, 0.36),
-    new THREE.MeshStandardMaterial({ color: 0x6b7c8b, roughness: 0.75 }));
-  deck.position.y = 0.30; deck.castShadow = true; g.add(deck);
+  const hullMat = new THREE.MeshStandardMaterial({ color: 0x8a99a8, roughness: 0.55, metalness: 0.55 });
+  const deckMat = new THREE.MeshStandardMaterial({ color: 0x5c6b78, roughness: 0.85, metalness: 0.1 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xe9eff6, roughness: 0.55, metalness: 0.15 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x2b3644, roughness: 0.6, metalness: 0.5 });
+  const redMat = new THREE.MeshStandardMaterial({ color: 0xa62b2b, roughness: 0.7 });
+  const gunMat = new THREE.MeshStandardMaterial({ color: 0x3a4756, roughness: 0.4, metalness: 0.8 });
 
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.30),
-    new THREE.MeshStandardMaterial({ color: 0xe8eef5, roughness: 0.6 }));
-  cabin.position.set(len * CELL * 0.22, 0.44, 0); cabin.castShadow = true; g.add(cabin);
+  // корпус: вытянутый скруглённый параллелепипед
+  const hullShape = new THREE.Shape();
+  const hw = W / 2, hl = L / 2;
+  hullShape.moveTo(-hl, -hw);
+  hullShape.lineTo(hl - 0.25, -hw);
+  hullShape.quadraticCurveTo(hl, -hw, hl, 0);
+  hullShape.quadraticCurveTo(hl, hw, hl - 0.25, hw);
+  hullShape.lineTo(-hl, hw);
+  hullShape.quadraticCurveTo(-hl - 0.15, hw * 0.5, -hl - 0.15, 0);
+  hullShape.quadraticCurveTo(-hl - 0.15, -hw * 0.5, -hl, -hw);
+  const hullGeo = new THREE.ExtrudeGeometry(hullShape, { depth: 0.28, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 2 });
+  hullGeo.rotateX(-Math.PI / 2);
+  hullGeo.translate(0, 0.02, 0);
+  const hull = new THREE.Mesh(hullGeo, hullMat);
+  hull.castShadow = true; hull.receiveShadow = true;
+  g.add(hull);
 
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.55, 6),
-    new THREE.MeshStandardMaterial({ color: 0x2b3644 }));
-  mast.position.set(len * CELL * 0.22, 0.78, 0); g.add(mast);
+  // красная ватерлиния (тонкая полоса снизу)
+  const wl = new THREE.Mesh(new THREE.BoxGeometry(L + 0.1, 0.05, W + 0.06), redMat);
+  wl.position.y = 0.02; wl.castShadow = true; g.add(wl);
+
+  // палуба
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(L * 0.86, 0.05, W * 0.78), deckMat);
+  deck.position.y = 0.31; deck.castShadow = true; deck.receiveShadow = true;
+  g.add(deck);
+
+  // надстройка (рубка)
+  const cabinW = Math.max(0.42, Math.min(0.7, L * 0.35));
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(cabinW, 0.26, W * 0.62), whiteMat);
+  cabin.position.set(L * 0.12, 0.45, 0);
+  cabin.castShadow = true; cabin.receiveShadow = true;
+  g.add(cabin);
+
+  // окна рубки (тёмная полоса)
+  const windows = new THREE.Mesh(new THREE.BoxGeometry(cabinW * 0.85, 0.06, W * 0.63), darkMat);
+  windows.position.set(L * 0.12, 0.52, 0);
+  g.add(windows);
+
+  // труба
+  const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.35, 14), whiteMat);
+  funnel.position.set(-L * 0.05, 0.55, 0);
+  funnel.castShadow = true; g.add(funnel);
+  const funnelTop = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.05, 14), darkMat);
+  funnelTop.position.set(-L * 0.05, 0.74, 0); g.add(funnelTop);
+
+  // мачта с реем
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.7, 8), darkMat);
+  mast.position.set(L * 0.12, 0.95, 0);
+  g.add(mast);
+  const yard = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 0.42), darkMat);
+  yard.position.set(L * 0.12, 1.05, 0);
+  g.add(yard);
+
+  // орудийные башни (число зависит от длины)
+  const turretCount = len >= 4 ? 2 : 1;
+  for (let i = 0; i < turretCount; i++) {
+    const tx = len >= 4
+      ? (i === 0 ? L * 0.30 : -L * 0.32)
+      : L * 0.30;
+    const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.14, 14), gunMat);
+    turret.position.set(tx, 0.40, 0);
+    turret.castShadow = true; g.add(turret);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.42, 8), gunMat);
+    barrel.rotation.z = Math.PI / 2;
+    barrel.position.set(tx + 0.22, 0.44, 0.07);
+    barrel.castShadow = true; g.add(barrel);
+    const barrel2 = barrel.clone(); barrel2.position.z = -0.07; g.add(barrel2);
+  }
+
+  // спасательные шлюпки
+  const boatGeo = new THREE.CapsuleGeometry(0.08, 0.18, 4, 8);
+  const boatMat = new THREE.MeshStandardMaterial({ color: 0xd9a24a, roughness: 0.8 });
+  for (const side of [-1, 1]) {
+    const boat = new THREE.Mesh(boatGeo, boatMat);
+    boat.rotation.z = Math.PI / 2;
+    boat.position.set(L * 0.02, 0.34, side * (W * 0.42));
+    boat.castShadow = true; g.add(boat);
+  }
+
+  // носовой флагшток
+  const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.35, 6), darkMat);
+  flagPole.position.set(L * 0.40, 0.55, 0);
+  g.add(flagPole);
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.09),
+    new THREE.MeshStandardMaterial({ color: 0xd94b4b, side: THREE.DoubleSide, roughness: 0.8 }));
+  flag.position.set(L * 0.40 + 0.08, 0.66, 0);
+  g.add(flag);
+
+  // якорная цепь (декоративная)
+  const chain = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.015, 6, 10), gunMat);
+  chain.rotation.x = Math.PI / 2;
+  chain.position.set(L * 0.42, 0.14, 0.14);
+  g.add(chain);
+
   return g;
 }
 
 /* ============================================================
-   ЛОГИКА ФЛОТА
+   ФЛОТ
    ============================================================ */
 function emptyBoard() {
   return Array.from({ length: N }, () => Array.from({ length: N }, () => ({ hasShip: false, ship: null, shot: false })));
@@ -238,7 +438,7 @@ function randomFleet() {
 }
 
 /* ============================================================
-   ВИЗУАЛИЗАЦИЯ
+   ВИЗУАЛИЗАЦИЯ ФЛОТА
    ============================================================ */
 const shipMeshes = { me: [], en: [] };
 function buildShipMeshes(boardName, fleet) {
@@ -246,17 +446,22 @@ function buildShipMeshes(boardName, fleet) {
   shipMeshes[boardName] = [];
   for (const ship of fleet) {
     const horiz = ship.cells.length === 1 ? true : ship.cells[0][0] !== ship.cells[1][0];
-    const mesh = createShipMesh(ship.len);
+    const mesh = makeShip(ship.len);
     const midX = (ship.cells[0][0] + ship.cells[ship.cells.length - 1][0]) / 2;
     const midZ = (ship.cells[0][1] + ship.cells[ship.cells.length - 1][1]) / 2;
     const w = cellToWorld(boardName, midX, midZ);
     mesh.position.set(w.x, 0, w.z);
     mesh.rotation.y = horiz ? 0 : Math.PI / 2;
+    // лёгкое покачивание
+    mesh.userData.phase = Math.random() * Math.PI * 2;
     scene.add(mesh);
     shipMeshes[boardName].push(mesh);
   }
 }
 
+/* ============================================================
+   МАРКЕРЫ
+   ============================================================ */
 const markers = { me: [], en: [] };
 function addMarker(boardName, x, z, hit) {
   const w = cellToWorld(boardName, x, z);
@@ -265,13 +470,16 @@ function addMarker(boardName, x, z, hit) {
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10),
       new THREE.MeshStandardMaterial({ color: 0xff5a2b, emissive: 0xff3a00, emissiveIntensity: 1.4 }));
     m.position.y = 0.25; g.add(m);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.42, 20),
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.42, 24),
       new THREE.MeshBasicMaterial({ color: 0xffb347, side: THREE.DoubleSide, transparent: true, opacity: 0.8 }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; g.add(ring);
   } else {
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.20, 0.28, 20),
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.20, 0.28, 24),
       new THREE.MeshBasicMaterial({ color: 0xbfe9ff, side: THREE.DoubleSide, transparent: true, opacity: 0.75 }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; g.add(ring);
+    const dot = new THREE.Mesh(new THREE.CircleGeometry(0.09, 12),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }));
+    dot.rotation.x = -Math.PI / 2; dot.position.y = 0.10; g.add(dot);
   }
   g.position.set(w.x, 0, w.z);
   scene.add(g);
@@ -282,13 +490,9 @@ function addMarker(boardName, x, z, hit) {
    СОСТОЯНИЕ
    ============================================================ */
 let state = {
-  phase: 'waiting',   // waiting | placement | battle | over
-  myRole: null,       // 'host' | 'guest'
-  room: null,
-  myReady: false,
-  opponentReady: false,
-  turn: 'host',       // чей ход (по роли)
-  busy: false,
+  phase: 'waiting', myRole: null, room: null,
+  myReady: false, opponentReady: false,
+  turn: 'host', busy: false,
   my: null, en: null,
   myFleetAlive: 0, enFleetAlive: 0,
 };
@@ -302,7 +506,7 @@ function clearScene() {
 
 function newFleetForMe() {
   state.my = randomFleet();
-  state.en = randomFleet(); // временный враг для визуала, потом заменим сетью
+  state.en = randomFleet(); // временный враг, заменится по сети
   buildShipMeshes('me', state.my.ships);
   buildShipMeshes('en', state.en.ships);
   state.myFleetAlive = state.my.ships.reduce((s, x) => s + x.len, 0);
@@ -316,17 +520,19 @@ function newFleetForMe() {
 const $status = document.getElementById('status');
 const $myFleet = document.getElementById('myFleet');
 const $enFleet = document.getElementById('enFleet');
+const $netLog = document.getElementById('netLog');
+const netLog = (m) => {
+  console.log('[net]', m);
+  if ($netLog) $netLog.textContent += (new Date().toISOString().slice(11, 19)) + ' ' + m + '\n';
+};
 
 function fleetString(which) {
   const fleet = which === 'me' ? state.my?.ships : state.en?.ships;
   if (!fleet) return '—';
   const counts = {};
-  for (const s of fleet) {
-    counts[s.len] = counts[s.len] || { total: 0, alive: 0 };
-    counts[s.len].total++;
-  }
+  for (const s of fleet) counts[s.len] = (counts[s.len] || 0) + 1;
   return Object.keys(counts).sort((a, b) => b - a)
-    .map(len => `${len}-палубные: ${counts[len].total}`).join('<br>');
+    .map(len => `${len}-палубные: ${counts[len]}`).join('<br>');
 }
 function updateHUD() {
   $myFleet.innerHTML = fleetString('me');
@@ -343,7 +549,7 @@ function updateHUD() {
 }
 
 /* ============================================================
-   СЕТЬ: КАНАЛ КОМНАТЫ
+   СЕТЬ
    ============================================================ */
 let channel = null;
 
@@ -355,53 +561,52 @@ function initChannel(roomCode) {
 
     channel
       .on('broadcast', { event: 'join' }, ({ payload }) => {
-        // Второй игрок подключился
-        if (state.myRole === 'host' && payload.from === 'guest') {
-          channel.send({ type: 'broadcast', event: 'joined', payload: { from: 'host' } });
-        }
-        if (state.myRole === 'guest' && payload.from === 'host') {
-          // уже знаем
-        }
-        if (state.phase === 'waiting' && payload.from !== state.myRole) {
+        netLog('join от ' + payload.from);
+        if (payload.from !== state.myRole) {
+          channel.send({ type: 'broadcast', event: 'joined', payload: { from: state.myRole } });
           onOpponentReady();
         }
       })
-      .on('broadcast', { event: 'fleet', payload => onOpponentFleet(payload) })
-      .on('broadcast', { event: 'shot', payload => onOpponentShot(payload) })
-      .on('broadcast', { event: 'result', payload => onShotResult(payload) })
-      .subscribe(status => {
+      .on('broadcast', { event: 'joined' }, ({ payload }) => {
+        netLog('joined от ' + payload.from);
+        if (payload.from !== state.myRole) onOpponentReady();
+      })
+      .on('broadcast', { event: 'fleet' }, (p) => {
+        netLog('fleet от ' + p.payload.role);
+        onOpponentFleet(p.payload);
+      })
+      .on('broadcast', { event: 'shot' }, (p) => {
+        netLog('shot от ' + p.payload.from);
+        onOpponentShot(p.payload);
+      })
+      .subscribe((status, err) => {
+        netLog('subscribe: ' + status + (err ? ' ' + JSON.stringify(err) : ''));
         if (status === 'SUBSCRIBED') {
-          // объявляем о себе
           channel.send({ type: 'broadcast', event: 'join', payload: { from: state.myRole } });
           resolve();
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          reject(status);
+          reject(status + ' ' + (err?.message || ''));
         }
       });
+
+    setTimeout(() => reject('timeout 10s'), 10000);
   });
 }
 
 function onOpponentReady() {
   state.opponentReady = true;
-  $ovHint.textContent = 'Соперник подключён!';
-  document.getElementById('btnRandom').disabled = false;
+  document.getElementById('ovHint').textContent = 'Соперник подключён!';
   updateHUD();
 }
 
 function onOpponentFleet(payload) {
-  // payload = { role, fleet }
-  if (payload.role === state.myRole) return; // это я сам
-  // у оппонента поле = моё "en" только если мы играем за разные роли
-  // host → my = host.field, en = guest.field
-  // guest → my = guest.field, en = host.field
+  if (payload.role === state.myRole) return;
   state.en = { board: emptyBoard(), ships: payload.ships };
-  // восстанавливаем поле
   for (const s of payload.ships) for (const [x, z] of s.cells) {
     state.en.board[z][x].hasShip = true; state.en.board[z][x].ship = s.id;
   }
   buildShipMeshes('en', state.en.ships);
   state.enFleetAlive = state.en.ships.reduce((s, x) => s + x.len, 0);
-
   state.opponentReady = true;
   tryStartBattle();
   updateHUD();
@@ -410,44 +615,48 @@ function onOpponentFleet(payload) {
 function tryStartBattle() {
   if (state.myReady && state.opponentReady && state.phase !== 'battle' && state.phase !== 'over') {
     state.phase = 'battle';
-    state.turn = 'host'; // host всегда ходит первым
+    state.turn = 'host';
     updateHUD();
     document.getElementById('overlay').classList.add('hidden');
   }
 }
 
 /* ============================================================
-   ВЫСТРЕЛ: СНАРЯД
+   СНАРЯД / ВЗРЫВ / КАМЕРА
    ============================================================ */
 const projectileMat = new THREE.MeshStandardMaterial({
-  color: 0xffe08a, emissive: 0xffa500, emissiveIntensity: 1.6, roughness: 0.3
+  color: 0xffe08a, emissive: 0xffa500, emissiveIntensity: 1.8, roughness: 0.25
 });
 const projectiles = [];
 function spawnProjectile(from, to, onHit) {
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), projectileMat);
-  mesh.position.copy(from); scene.add(mesh);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), projectileMat);
+  mesh.position.copy(from); mesh.castShadow = true; scene.add(mesh);
+
+  // шлейф
+  const trailGeo = new THREE.BufferGeometry();
+  const trailPositions = new Float32Array(30 * 3);
+  const trailLine = new THREE.Line(trailGeo,
+    new THREE.LineBasicMaterial({ color: 0xffc266, transparent: true, opacity: 0.7 }));
+  scene.add(trailLine);
+
   const apex = new THREE.Vector3().addVectors(from, to).multiplyScalar(0.5);
-  apex.y = Math.max(from.y, to.y) + 4.5;
+  apex.y = Math.max(from.y, to.y) + 5.0;
   const curve = new THREE.QuadraticBezierCurve3(from, apex, to);
-  projectiles.push({ mesh, curve, t: 0, duration: 0.85, onHit });
-  const pts = curve.getPoints(24);
-  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
-    new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.45 }));
-  scene.add(line);
-  setTimeout(() => scene.remove(line), 1200);
+
+  projectiles.push({ mesh, curve, t: 0, duration: 0.95, onHit, trailLine, trailGeo });
+  setTimeout(() => scene.remove(trailLine), 2000);
 }
 function explosion(pos) {
-  const geo = new THREE.SphereGeometry(0.2, 12, 10);
+  const geo = new THREE.SphereGeometry(0.2, 14, 12);
   const mat = new THREE.MeshBasicMaterial({ color: 0xff8844, transparent: true, opacity: 0.95 });
   const m = new THREE.Mesh(geo, mat); m.position.copy(pos); scene.add(m);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.16, 24),
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.16, 28),
     new THREE.MeshBasicMaterial({ color: 0xffcc66, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
   ring.rotation.x = -Math.PI / 2; ring.position.copy(pos); ring.position.y = 0.1; scene.add(ring);
   let t = 0;
   const anim = () => {
     t += 0.045;
-    const s = 1 + t * 5;
-    m.scale.setScalar(s); mat.opacity = Math.max(0, 0.95 - t * 1.3);
+    m.scale.setScalar(1 + t * 5); mat.opacity = Math.max(0, 0.95 - t * 1.3);
     ring.scale.setScalar(1 + t * 8); ring.material.opacity = Math.max(0, 0.9 - t * 1.6);
     if (t < 0.85) requestAnimationFrame(anim);
     else { scene.remove(m); scene.remove(ring); geo.dispose(); mat.dispose(); }
@@ -474,27 +683,25 @@ function updateCameraAnim(dt) {
 }
 
 /* ============================================================
-   ЛОГИКА ВЫСТРЕЛА (общая для своего и чужого хода)
+   АНИМАЦИЯ ВЫСТРЕЛА
    ============================================================ */
 function playShotAnimation(shooterIsMe, x, z, hit, onDone) {
-  // shooterIsMe: стреляет мой корабль (с моего поля) или врага (с его поля)
-  const boardName = shooterIsMe ? 'en' : 'me'; // куда летит
+  const targetBoard = shooterIsMe ? 'en' : 'me';
   const shooterBoard = shooterIsMe ? 'me' : 'en';
   const shooterFleet = shooterIsMe ? state.my.ships : state.en.ships;
-  const shooterBoardGrid = shooterIsMe ? state.my.board : state.en.board;
-  const alive = shooterFleet.filter(s => s.cells.some(([cx, cz]) => !shooterBoardGrid[cz][cx].shot));
+  const shooterGrid = shooterIsMe ? state.my.board : state.en.board;
+  const alive = shooterFleet.filter(s => s.cells.some(([cx, cz]) => !shooterGrid[cz][cx].shot));
   const shooter = alive[Math.floor(Math.random() * alive.length)];
 
   let from;
   if (shooter) {
     const [sx, sz] = shooter.cells[Math.floor(shooter.cells.length / 2)];
-    from = cellToWorld(shooterBoard, sx, sz); from.y = 0.85;
+    from = cellToWorld(shooterBoard, sx, sz); from.y = 0.9;
   } else {
-    from = cellToWorld(shooterBoard, 0, 0); from.y = 0.85;
+    from = cellToWorld(shooterBoard, 0, 0); from.y = 0.9;
   }
-  const to = cellToWorld(boardName, x, z); to.y = 0.25;
+  const to = cellToWorld(targetBoard, x, z); to.y = 0.25;
 
-  // Камера летит к стреляющему кораблю
   const camOffset = shooterIsMe ? new THREE.Vector3(0, 3, 5.5) : new THREE.Vector3(0, 3, -5.5);
   const camPos = from.clone().add(camOffset);
   camPos.y = Math.max(camPos.y, 3.2);
@@ -503,9 +710,7 @@ function playShotAnimation(shooterIsMe, x, z, hit, onDone) {
   setTimeout(() => {
     spawnProjectile(from, to, () => {
       if (hit) explosion(to.clone().setY(0.3));
-      addMarker(boardName, x, z, hit);
-
-      // возвращаем камеру
+      addMarker(targetBoard, x, z, hit);
       setTimeout(() => flyCameraTo(new THREE.Vector3(0, 34, 30), new THREE.Vector3(0, 0, 0), 1.0), 350);
       setTimeout(onDone, 1300);
     });
@@ -513,11 +718,10 @@ function playShotAnimation(shooterIsMe, x, z, hit, onDone) {
 }
 
 /* ============================================================
-   МОЙ ХОД: клик по вражескому полю
+   КЛИК ПО ВРАЖЕСКОМУ ПОЛЮ
    ============================================================ */
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
-
 renderer.domElement.addEventListener('pointerdown', (e) => {
   if (state.phase !== 'battle' || state.busy) return;
   if (state.turn !== state.myRole) return;
@@ -535,15 +739,12 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   state.en.board[z][x].shot = true;
   const hit = state.en.board[z][x].hasShip;
 
-  // отправляем в канал
   channel.send({ type: 'broadcast', event: 'shot', payload: { from: state.myRole, x, z } });
 
   playShotAnimation(true, x, z, hit, () => {
     if (hit) state.enFleetAlive--;
     if (state.enFleetAlive <= 0) {
-      state.phase = 'over';
-      state.busy = false;
-      updateHUD();
+      state.phase = 'over'; state.busy = false; updateHUD();
       showOverlay('Победа!', 'Вражеский флот уничтожен 🎉');
       return;
     }
@@ -559,7 +760,6 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
 function onOpponentShot(payload) {
   if (payload.from === state.myRole) return;
   if (state.phase !== 'battle') return;
-
   const { x, z } = payload;
   const cell = state.my.board[z][x];
   if (cell.shot) return;
@@ -570,9 +770,7 @@ function onOpponentShot(payload) {
   playShotAnimation(false, x, z, hit, () => {
     if (hit) state.myFleetAlive--;
     if (state.myFleetAlive <= 0) {
-      state.phase = 'over';
-      state.busy = false;
-      updateHUD();
+      state.phase = 'over'; state.busy = false; updateHUD();
       showOverlay('Поражение', 'Твой флот потоплен 💀');
       return;
     }
@@ -581,8 +779,6 @@ function onOpponentShot(payload) {
     updateHUD();
   });
 }
-
-function onShotResult() { /* пока не используется */ }
 
 /* ============================================================
    ОВЕРЛЕЙ
@@ -594,27 +790,25 @@ function showOverlay(title, text) {
   document.getElementById('ovText').textContent = text;
   document.getElementById('roomCode').textContent = '';
   document.getElementById('ovHint').textContent = '';
-  document.getElementById('roomInput').style.display = 'none';
   const btn = document.getElementById('btnStart');
   btn.textContent = 'Играть снова';
+  btn.disabled = false;
   btn.onclick = () => { location.reload(); };
 }
 
 /* ============================================================
-   СТАРТ ИГРЫ / КОМНАТЫ
+   СТАРТ
    ============================================================ */
 const params = new URLSearchParams(location.search);
-let roomCode = params.get('room')?.toUpperCase() || null;
-
-function genCode() {
-  return Math.random().toString(36).slice(2, 6).toUpperCase();
-}
+let roomCode = (params.get('room') || '').toUpperCase() || null;
+function genCode() { return Math.random().toString(36).slice(2, 6).toUpperCase(); }
 
 async function boot() {
   if (!roomCode) {
     roomCode = genCode();
     state.myRole = 'host';
-    history.replaceState(null, '', `?room=${roomCode}`);
+    // НЕ используем history.replaceState — он падает в file:// и iframe
+    // просто показываем код
   } else {
     state.myRole = 'guest';
   }
@@ -622,23 +816,26 @@ async function boot() {
 
   document.getElementById('roomCode').textContent = roomCode;
   document.getElementById('ovText').textContent = state.myRole === 'host'
-    ? 'Ты создал комнату. Отправь ссылку другу:'
+    ? 'Ты создал комнату. Отправь код другу:'
     : 'Ты подключаешься к комнате. Ждём хоста…';
-  document.getElementById('ovHint').textContent = `URL: ${location.href}`;
+  document.getElementById('ovHint').textContent = 'Ссылка: ' + location.origin + location.pathname + '?room=' + roomCode;
+  $netLog.textContent = '';
+  netLog('роль=' + state.myRole + ' комната=' + roomCode);
+  netLog('подключаюсь к Supabase…');
 
-  // подключаем сеть
   try {
     await initChannel(roomCode);
+    netLog('✅ подписка активна');
   } catch (e) {
-    document.getElementById('ovText').textContent = 'Ошибка сети: ' + e;
+    netLog('❌ ошибка сети: ' + e);
+    document.getElementById('ovText').textContent = 'Ошибка сети: ' + e + '. Проверь, включён ли Realtime в проекте Supabase, и открой консоль (F12).';
     return;
   }
 
-  // создаём свой флот
   newFleetForMe();
 
-  document.getElementById('roomInput').style.display = 'none';
   document.getElementById('btnRandom').onclick = () => {
+    if (state.myReady) return;
     newFleetForMe();
   };
   document.getElementById('btnStart').onclick = () => {
@@ -653,38 +850,50 @@ async function boot() {
   state.phase = 'placement';
   updateHUD();
 }
-
 boot();
 
 /* ============================================================
    ЦИКЛ АНИМАЦИИ
    ============================================================ */
 let lastT = performance.now();
+const clock = new THREE.Clock();
 function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min((now - lastT) / 1000, 0.05);
   lastT = now;
+  const t = clock.getElapsedTime();
 
-  // волны
-  const pos = waterGeo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const ix = i * 3;
-    const x0 = baseWater[ix], z0 = baseWater[ix + 2];
-    pos.array[ix + 1] = Math.sin(x0 * 0.3 + now * 0.0009) * 0.12 +
-                       Math.cos(z0 * 0.25 + now * 0.0011) * 0.10;
+  waterUniforms.uTime.value = t;
+
+  // покачивание кораблей
+  for (const arr of [shipMeshes.me, shipMeshes.en]) {
+    for (const m of arr) {
+      if (m.userData.phase === undefined) continue;
+      m.position.y = Math.sin(t * 1.1 + m.userData.phase) * 0.035;
+      m.rotation.z = Math.sin(t * 0.8 + m.userData.phase) * 0.015;
+    }
   }
-  pos.needsUpdate = true;
-  waterGeo.computeVertexNormals();
 
-  // снаряды
+  // снаряды + шлейф
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const p = projectiles[i];
     p.t += dt / p.duration;
     const k = Math.min(1, p.t);
     const pos = p.curve.getPoint(k);
     p.mesh.position.copy(pos);
+
+    // обновляем шлейф
+    const pts = [];
+    const startK = Math.max(0, k - 0.12);
+    for (let j = 0; j < 15; j++) {
+      const kk = startK + (k - startK) * (j / 14);
+      pts.push(p.curve.getPoint(Math.max(0, kk)));
+    }
+    p.trailGeo.setFromPoints(pts);
+
     if (k >= 1) {
       scene.remove(p.mesh);
+      scene.remove(p.trailLine);
       if (p.onHit) p.onHit();
       projectiles.splice(i, 1);
     }
