@@ -402,13 +402,16 @@ function randomFleet() {
 }
 
 /* ============================================================
-   ВИЗУАЛИЗАЦИЯ ФЛОТА (враг скрыт)
+   ВИЗУАЛИЗАЦИЯ ФЛОТА
+   Вражеские корабли скрыты, НО потопленные — показываются.
    ============================================================ */
 const shipMeshes = { me: [], en: [] };
+
 function buildShipMeshes(boardName, fleet) {
   shipMeshes[boardName].forEach(m => scene.remove(m));
   shipMeshes[boardName] = [];
-  if (boardName === 'en') return;
+
+  if (boardName === 'en') return; // враг скрыт до потопления
 
   for (const ship of fleet) {
     const horiz = ship.cells.length === 1 ? true : ship.cells[0][0] !== ship.cells[1][0];
@@ -419,16 +422,51 @@ function buildShipMeshes(boardName, fleet) {
     mesh.position.set(w.x, 0, w.z);
     mesh.rotation.y = horiz ? 0 : Math.PI / 2;
     mesh.userData.phase = Math.random() * Math.PI * 2;
+    mesh.userData.shipId = ship.id;
     scene.add(mesh);
     shipMeshes[boardName].push(mesh);
   }
+}
+
+/* Показать потопленный вражеский корабль (тёмный, полупрозрачный) */
+function revealSunkShip(boardName, ship) {
+  // проверяем, не показан ли уже
+  if (shipMeshes[boardName].some(m => m.userData.shipId === ship.id)) return;
+
+  const horiz = ship.cells.length === 1 ? true : ship.cells[0][0] !== ship.cells[1][0];
+  const mesh = makeShip(ship.len);
+  // делаем его "утопленным": темнее и чуть ниже
+  mesh.traverse(o => {
+    if (o.isMesh) {
+      o.material = o.material.clone();
+      o.material.color.multiplyScalar(0.45);
+      o.material.roughness = 1;
+      o.material.metalness = 0.2;
+      o.material.transparent = true;
+      o.material.opacity = 0.88;
+    }
+  });
+  mesh.position.y = -0.25; // чуть под воду
+  const midX = (ship.cells[0][0] + ship.cells[ship.cells.length - 1][0]) / 2;
+  const midZ = (ship.cells[0][1] + ship.cells[ship.cells.length - 1][1]) / 2;
+  const w = cellToWorld(boardName, midX, midZ);
+  mesh.position.x = w.x; mesh.position.z = w.z;
+  mesh.rotation.y = horiz ? 0 : Math.PI / 2;
+  mesh.rotation.z = (Math.random() - 0.5) * 0.3; // лёгкий крен
+  mesh.userData.shipId = ship.id;
+  scene.add(mesh);
+  shipMeshes[boardName].push(mesh);
 }
 
 /* ============================================================
    МАРКЕРЫ
    ============================================================ */
 const markers = { me: [], en: [] };
-function addMarker(boardName, x, z, hit) {
+const markerMap = { me: new Map(), en: new Map() };  // key: x+','+z
+
+function addMarker(boardName, x, z, hit, isAuto = false) {
+  const key = `${x},${z}`;
+  if (markerMap[boardName].has(key)) return; // уже есть
   const w = cellToWorld(boardName, x, z);
   const g = new THREE.Group();
   if (hit) {
@@ -440,20 +478,47 @@ function addMarker(boardName, x, z, hit) {
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; g.add(ring);
   } else {
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.20, 0.28, 24),
-      new THREE.MeshBasicMaterial({ color: 0xbfe9ff, side: THREE.DoubleSide, transparent: true, opacity: 0.75 }));
+      new THREE.MeshBasicMaterial({
+        color: isAuto ? 0x9fc4dd : 0xbfe9ff,
+        side: THREE.DoubleSide, transparent: true, opacity: isAuto ? 0.55 : 0.75
+      }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; g.add(ring);
-    const dot = new THREE.Mesh(new THREE.CircleGeometry(0.09, 12),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }));
-    dot.rotation.x = -Math.PI / 2; dot.position.y = 0.10; g.add(dot);
+    if (!isAuto) {
+      const dot = new THREE.Mesh(new THREE.CircleGeometry(0.09, 12),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }));
+      dot.rotation.x = -Math.PI / 2; dot.position.y = 0.10; g.add(dot);
+    }
   }
   g.position.set(w.x, 0, w.z);
   scene.add(g);
   markers[boardName].push(g);
+  markerMap[boardName].set(key, g);
+}
+
+/* Отметить клетки вокруг потопленного корабля как авто-промах */
+function markAroundSunk(boardName, ship) {
+  const board = boardName === 'me' ? state.my.board : state.en.board;
+  const shipCells = new Set(ship.cells.map(([x, z]) => `${x},${z}`));
+
+  for (const [sx, sz] of ship.cells) {
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = sx + dx, nz = sz + dz;
+      if (nx < 0 || nx >= N || nz < 0 || nz >= N) continue;
+      if (shipCells.has(`${nx},${nz}`)) continue;
+      if (board[nz][nx].shot) continue;   // уже прострелено — не трогаем
+      board[nz][nx].shot = true;
+      addMarker(boardName, nx, nz, false, true);
+    }
+  }
+}
+
+/* Проверить, потоплен ли корабль (все его клетки прострелены) */
+function isShipSunk(board, ship) {
+  return ship.cells.every(([x, z]) => board[z][x].shot);
 }
 
 /* ============================================================
    СОСТОЯНИЕ
-   — ЕДИНЫЙ ИСТОЧНИК ПРАВДЫ О ХОДЕ: seq + lastShooter
    ============================================================ */
 let state = {
   phase: 'waiting',
@@ -465,10 +530,10 @@ let state = {
   my: null, en: null,
   myFleetAlive: 0, enFleetAlive: 0,
 
-  // Ход определяется этими двумя полями:
-  seq: 0,             // номер последнего выстрела
-  lastShooter: null,  // 'host' | 'guest' | null
-  // Чей ход = тот, кто НЕ lastShooter. Вычисляется в isMyTurn().
+  seq: 0,
+  lastShooter: null,
+  // Журнал всех выстрелов для ресинка после переподключения
+  shotsLog: [],   // [{seq, from, x, z, hit}]
 };
 
 function isMyTurn() {
@@ -479,6 +544,9 @@ function isMyTurn() {
 function newFleetForMe() {
   state.my = randomFleet();
   state.en = randomFleet();
+  state.shotsLog = [];
+  state.seq = 0;
+  state.lastShooter = null;
   buildShipMeshes('me', state.my.ships);
   state.myFleetAlive = state.my.ships.reduce((s, x) => s + x.len, 0);
   state.enFleetAlive = state.en.ships.reduce((s, x) => s + x.len, 0);
@@ -537,6 +605,10 @@ function initChannel(roomCode) {
         if (payload.from !== state.myRole) {
           channel.send({ type: 'broadcast', event: 'joined', payload: { from: state.myRole } });
           onOpponentReady();
+          // Если у нас уже идёт бой — сразу шлём полный лог для синхронизации
+          if (state.phase === 'battle' || state.phase === 'over') {
+            sendSync(true);
+          }
         }
       })
       .on('broadcast', { event: 'joined' }, ({ payload }) => {
@@ -554,6 +626,14 @@ function initChannel(roomCode) {
       .on('broadcast', { event: 'sync' }, (p) => {
         onSync(p.payload);
       })
+      .on('broadcast', { event: 'state_req' }, (p) => {
+        // Кто-то переподключился и просит полный стейт
+        netLog('state_req от ' + p.payload.from);
+        if (p.payload.from !== state.myRole) {
+          // Отвечаем только хост (у него всегда актуальный лог)
+          if (state.myRole === 'host') sendSync(true);
+        }
+      })
       .subscribe((status, err) => {
         netLog('subscribe: ' + status + (err ? ' ' + JSON.stringify(err) : ''));
         if (status === 'SUBSCRIBED') {
@@ -568,33 +648,98 @@ function initChannel(roomCode) {
   });
 }
 
+function sendSync(full = false) {
+  if (!channel) return;
+  const payload = {
+    from: state.myRole,
+    seq: state.seq,
+    lastShooter: state.lastShooter,
+  };
+  if (full) payload.log = state.shotsLog;
+  channel.send({ type: 'broadcast', event: 'sync', payload });
+}
+
 function startSync() {
   if (syncTimer) return;
   syncTimer = setInterval(() => {
-    if (state.phase !== 'battle') return;
-    channel.send({
-      type: 'broadcast', event: 'sync',
-      payload: { from: state.myRole, seq: state.seq, lastShooter: state.lastShooter }
-    });
-  }, 1500);
+    if (state.phase !== 'battle' && state.phase !== 'over') return;
+    sendSync(false);
+  }, 2000);
 }
 
 function onSync(payload) {
   if (payload.from === state.myRole) return;
-  if (state.phase !== 'battle') return;
-  // Берём большее seq — это «свежее» состояние
-  if (payload.seq > state.seq) {
-    state.seq = payload.seq;
-    state.lastShooter = payload.lastShooter;
-    netLog('sync: догнали до seq=' + state.seq + ' last=' + state.lastShooter);
-    updateHUD();
-  } else if (payload.seq === state.seq && state.lastShooter !== payload.lastShooter && payload.lastShooter) {
-    // одинаковый seq, но разные lastShooter — берём хост-версию
-    if (state.myRole === 'guest') {
+
+  // Полный лог — восстанавливаемся
+  if (payload.log && payload.log.length > 0) {
+    mergeShotsLog(payload.log);
+    return;
+  }
+
+  // Обычный sync: обновляем seq/lastShooter если у нас отставание
+  if (state.phase === 'battle') {
+    if (payload.seq > state.seq) {
+      state.seq = payload.seq;
       state.lastShooter = payload.lastShooter;
+      netLog('sync: догнали до seq=' + state.seq + ' last=' + state.lastShooter);
       updateHUD();
     }
   }
+}
+
+/* Слить журнал выстрелов: применить все, которых у нас нет */
+function mergeShotsLog(log) {
+  if (!log || !log.length) return;
+  let maxSeq = state.seq;
+  const known = new Set(state.shotsLog.map(s => s.seq));
+
+  for (const sh of log) {
+    if (known.has(sh.seq)) { maxSeq = Math.max(maxSeq, sh.seq); continue; }
+
+    // Применяем
+    if (state.phase === 'battle' || state.phase === 'over') {
+      const from = sh.from;
+      const iHit = (from === state.myRole);
+      // Если стрелял я — цель = враг (en.board); если враг — цель = моё поле (my.board)
+      const targetBoard = iHit ? 'en' : 'me';
+      const targetGrid = iHit ? state.en.board : state.my.board;
+
+      const cell = targetGrid[sh.z]?.[sh.x];
+      if (cell && !cell.shot) {
+        cell.shot = true;
+        addMarker(targetBoard, sh.x, sh.z, cell.hasShip);
+      }
+
+      // Обновляем счётчики
+      if (cell && cell.hasShip) {
+        if (iHit) {
+          // наш выстрел попал во врага
+          const ship = state.en.ships.find(s => s.id === cell.ship);
+          if (ship && isShipSunk(state.en.board, ship)) {
+            revealSunkShip('en', ship);
+            markAroundSunk('en', ship);
+          }
+          state.enFleetAlive = state.en.ships.reduce((acc, s) =>
+            acc + s.cells.filter(([cx, cz]) => !state.en.board[cz][cx].shot).length, 0);
+        } else {
+          const ship = state.my.ships.find(s => s.id === cell.ship);
+          if (ship && isShipSunk(state.my.board, ship)) {
+            markAroundSunk('me', ship);
+          }
+          state.myFleetAlive = state.my.ships.reduce((acc, s) =>
+            acc + s.cells.filter(([cx, cz]) => !state.my.board[cz][cx].shot).length, 0);
+        }
+      }
+    }
+
+    state.shotsLog.push(sh);
+    maxSeq = Math.max(maxSeq, sh.seq);
+  }
+
+  state.seq = maxSeq;
+  state.lastShooter = log[log.length - 1].from;
+  updateHUD();
+  netLog('sync: слили лог до seq=' + state.seq);
 }
 
 function onOpponentReady() {
@@ -619,7 +764,8 @@ function tryStartBattle() {
   if (state.myReady && state.opponentReady && state.phase !== 'battle' && state.phase !== 'over') {
     state.phase = 'battle';
     state.seq = 0;
-    state.lastShooter = 'guest'; // хост ходит первым → lastShooter = гость
+    state.lastShooter = 'guest'; // хост ходит первым
+    state.shotsLog = [];
     updateHUD();
     document.getElementById('overlay').classList.add('hidden');
     startSync();
@@ -764,22 +910,44 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   state.en.board[z][x].shot = true;
   const hit = state.en.board[z][x].hasShip;
 
-  // ЕДИНЫЙ ИСТОЧНИК ПРАВДЫ: seq++ и lastShooter = я
+  // Обновляем лог и seq
   state.seq++;
-  state.lastShooter = state.myRole;
+  const shotEntry = { seq: state.seq, from: state.myRole, x, z, hit };
+  state.shotsLog.push(shotEntry);
+
+  // ПРАВИЛО: попал → ход остаётся у меня; промах → ход переходит
+  // В нашей схеме lastShooter — кто стрелял последним.
+  // Ход = тот, кто НЕ lastShooter.
+  // Если я попал — хочу, чтобы ход был мой → lastShooter должен быть НЕ я.
+  // Если я промазал — хочу, чтобы ход был у противника → lastShooter = я.
+  state.lastShooter = hit
+    ? (state.myRole === 'host' ? 'guest' : 'host')  // попал → «как будто соперник только что стрелял», значит мой ход
+    : state.myRole;                                  // промах → lastShooter = я, ход у противника
   updateHUD();
 
   channel.send({
     type: 'broadcast', event: 'shot',
-    payload: { from: state.myRole, x, z, seq: state.seq, hit }
+    payload: shotEntry
   });
 
   playShotAnimation(true, x, z, hit, () => {
-    if (hit) state.enFleetAlive--;
-    if (state.enFleetAlive <= 0) {
-      state.phase = 'over'; state.busy = false; updateHUD();
-      showOverlay('Победа!', 'Вражеский флот уничтожен 🎉');
-      return;
+    // После анимации — проверяем потопление и счётчики
+    if (hit) {
+      const ship = state.en.ships.find(s => s.id === state.en.board[z][x].ship);
+      if (ship && isShipSunk(state.en.board, ship)) {
+        // Потоплен — показать и обвести
+        revealSunkShip('en', ship);
+        markAroundSunk('en', ship);
+        netLog('потоплен вражеский корабль len=' + ship.len);
+      }
+      state.enFleetAlive = state.en.ships.reduce((acc, s) =>
+        acc + s.cells.filter(([cx, cz]) => !state.en.board[cz][cx].shot).length, 0);
+
+      if (state.enFleetAlive <= 0) {
+        state.phase = 'over'; state.busy = false; updateHUD();
+        showOverlay('Победа!', 'Вражеский флот уничтожен 🎉');
+        return;
+      }
     }
     state.busy = false;
     updateHUD();
@@ -791,21 +959,25 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
    ============================================================ */
 function onOpponentShot(payload) {
   if (payload.from === state.myRole) return;
-  if (state.phase !== 'battle') return;
+  if (state.phase !== 'battle' && state.phase !== 'over') return;
 
   const { x, z, seq } = payload;
 
-  // Защита от дублей и от «старых» сообщений
   if (seq <= state.seq) {
     netLog('shot seq=' + seq + ' устарел (у нас ' + state.seq + ') — игнор');
     return;
   }
   const cell = state.my.board[z][x];
   if (cell.shot) {
-    // Клетка уже простреляна, но seq больше — всё равно синхронизируем seq,
-    // чтобы не залипнуть в ожидании
     state.seq = seq;
-    state.lastShooter = payload.from;
+    // Обновляем lastShooter по правилу: если попал — ход остаётся у него (lastShooter = он),
+    // если промахнулся — ход переходит ко мне (lastShooter = он? нет...)
+    // Разбираемся: lastShooter = тот, кто НЕ ходит.
+    // Он попал → ход у него → lastShooter должен быть НЕ он = я.
+    // Он промазал → ход у меня → lastShooter должен быть он.
+    state.lastShooter = cell.hasShip
+      ? state.myRole
+      : payload.from;
     updateHUD();
     return;
   }
@@ -813,18 +985,32 @@ function onOpponentShot(payload) {
   cell.shot = true;
   const hit = cell.hasShip;
 
-  // Синхронизируем ход: оппонент выстрелил → теперь наш ход
   state.seq = seq;
-  state.lastShooter = payload.from;
+  const shotEntry = { seq, from: payload.from, x, z, hit };
+  state.shotsLog.push(shotEntry);
+
+  // ПРАВИЛО:
+  // Он попал → ход остаётся у него → lastShooter = я (значит ходит не я).
+  // Он промазал → ход переходит ко мне → lastShooter = он (значит хожу я).
+  state.lastShooter = hit ? state.myRole : payload.from;
   updateHUD();
 
   state.busy = true;
   playShotAnimation(false, x, z, hit, () => {
-    if (hit) state.myFleetAlive--;
-    if (state.myFleetAlive <= 0) {
-      state.phase = 'over'; state.busy = false; updateHUD();
-      showOverlay('Поражение', 'Твой флот потоплен 💀');
-      return;
+    if (hit) {
+      const ship = state.my.ships.find(s => s.id === state.my.board[z][x].ship);
+      if (ship && isShipSunk(state.my.board, ship)) {
+        markAroundSunk('me', ship);
+        netLog('потоплен мой корабль len=' + ship.len);
+      }
+      state.myFleetAlive = state.my.ships.reduce((acc, s) =>
+        acc + s.cells.filter(([cx, cz]) => !state.my.board[cz][cx].shot).length, 0);
+
+      if (state.myFleetAlive <= 0) {
+        state.phase = 'over'; state.busy = false; updateHUD();
+        showOverlay('Поражение', 'Твой флот потоплен 💀');
+        return;
+      }
     }
     state.busy = false;
     updateHUD();
@@ -894,6 +1080,14 @@ async function boot() {
 
   state.phase = 'placement';
   updateHUD();
+
+  // Периодически просим полный стейт, если мы гость и уже в бою
+  // (на случай, если вернулись после перезагрузки)
+  setTimeout(() => {
+    if (state.phase === 'battle' && state.myRole === 'guest') {
+      channel.send({ type: 'broadcast', event: 'state_req', payload: { from: state.myRole } });
+    }
+  }, 1500);
 }
 boot();
 
@@ -910,7 +1104,7 @@ function animate(now) {
 
   waterUniforms.uTime.value = t;
 
-  for (const arr of [shipMeshes.me]) {
+  for (const arr of [shipMeshes.me, shipMeshes.en]) {
     for (const m of arr) {
       if (m.userData.phase === undefined) continue;
       m.position.y = Math.sin(t * 1.1 + m.userData.phase) * 0.035;
