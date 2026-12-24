@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ГосКонцерт — портал записи на концерт в Кремле</title>
+<title>ГосРасстрел — портал записи на расстрел</title>
 <style>
   :root {
     --blue: #0d4cd3;
@@ -221,56 +221,56 @@
 <body>
 
 <header>
-  <div class="logo"><span>🏛️</span> ГосКонцерт</div>
+  <div class="logo"><span>🏛️</span> ГосРасстрел</div>
   <nav>
-    <a href="#services">Концерты</a>
+    <a href="#services">Расстрелы</a>
     <a href="#queue">Очередь</a>
     <a href="#apply">Записаться</a>
   </nav>
 </header>
 
 <section class="hero">
-  <h1>Портал записи на концерт в Кремле</h1>
-  <p>Запишитесь на выступление, которое обязательно перенесут. Мы ценим ваше время и поэтому тратим его бережно — по 40 минут на каждое окно кассы.</p>
+  <h1>Портал записи на расстрел</h1>
+  <p>Запишитесь на расстрел, который обязательно перенесут. Мы ценим ваше время и поэтому тратим его бережно — по 40 минут на каждый расстрел гражданина.</p>
 </section>
 
 <main>
   <div class="stats">
     <div class="stat"><div class="num">146 000 000</div><div class="label">человек в очереди</div></div>
-    <div class="stat"><div class="num">∞</div><div class="label">среднее время ожидания</div></div>
-    <div class="stat"><div class="num">0</div><div class="label">окон кассы открыто</div></div>
-    <div class="stat"><div class="num">1</div><div class="label">кот в кассе</div></div>
+    <div class="stat"><div class="num">30 дней</div><div class="label">среднее время ожидания</div></div>
+    <div class="stat"><div class="num">15</div><div class="label">свободные расстрельные стенки</div></div>
+    <div class="stat"><div class="num">1</div><div class="label">стенки самообслуживания</div></div>
   </div>
 
-  <h2 class="section-title" id="services">Доступные концерты</h2>
+  <h2 class="section-title" id="services">Доступные расстрелы</h2>
   <div class="services">
     <div class="service">
-      <h3>Концерт «Перенос на весну»</h3>
-      <p>Выступает симфонический оркестр. Концерт перенесён на весну. Весна перенесена на следующий год.</p>
-      <button onclick="selectService('Концерт «Перенос на весну»')">Выбрать</button>
+      <h3>Расстрел у стенки</h3>
+      </p>Расстрел перенесён на весну</p>
+      <button onclick="selectService('Расстрел у стенки')">Выбрать</button>
     </div>
     <div class="service">
-      <h3>Концерт «Антракт»</h3>
-      <p>Программа состоит из одного антракта. Артисты выйдут, если успеют. Обычно не успевают.</p>
-      <button onclick="selectService('Концерт «Антракт»')">Выбрать</button>
+      <h3>Расстрел у стены самообслуживания</h3>
+      <p>Сами разберетесь</p>
+      <button onclick="selectService('Расстрел у стены самообслуживания')">Выбрать</button>
     </div>
     <div class="service">
-      <h3>Концерт «Талон на талон»</h3>
-      <p>Получите талон, чтобы получить талон на получение талона на концерт. Классика жанра.</p>
-      <button onclick="selectService('Концерт «Талон на талон»')">Выбрать</button>
+      </h3>Льготная программа для многодетных семей</h3>
+      <p>Многодетные семьи пропускаются вне очереди</p>
+      <button onclick="selectService('Льготная')">Выбрать</button>
     </div>
     <div class="service">
-      <h3>Концерт «Ожидание»</h3>
-      <p>Программа: 2 часа ожидания, 10 минут музыки. Если повезёт — 15 минут.</p>
-      <button onclick="selectService('Концерт «Ожидание»')">Выбрать</button>
+      <h3>Расстрел «Ожидание»</h3>
+      <p>Программа: 2 часа ожидания, 10 минут музыки. Если повезёт расстреляют</p>
+      <button onclick="selectService('Расстрел «Ожидание»')">Выбрать</button>
     </div>
     <div class="service">
-      <h3>Концерт «Справка о справке»</h3>
-      <p>Подтверждает, что предыдущий концерт действительно был. Или не был. Справка платная.</p>
-      <button onclick="selectService('Концерт «Справка о справке»')">Выбрать</button>
+      <h3>«Справка о справке»</h3>
+      <p>Подтверждает, что предыдущий расстрел действительно был. Или не был. Справка платная.</p>
+      <button onclick="selectService('«Справка о справке»')">Выбрать</button>
     </div>
     <div class="service">
-      <h3>Приём у кота из кассы</h3>
+      <h3>Приём у кота</h3>
       <p>Кот принимает без записи, но только по вторникам. И только если он не спит.</p>
       <button onclick="selectService('Приём у кота из кассы')">Выбрать</button>
     </div>
@@ -285,18 +285,18 @@
     <button class="submit-btn" style="margin-top:14px;max-width:260px;" onclick="refreshQueue()">Обновить очередь</button>
   </div>
 
-  <h2 class="section-title" id="apply">Записаться на концерт</h2>
+  <h2 class="section-title" id="apply">Записаться на расстрел</h2>
   <div class="form-card">
     <h3>Форма записи</h3>
     <div class="field">
-      <label for="serviceSelect">Концерт</label>
+      <label for="serviceSelect">Расстрел</label>
       <select id="serviceSelect">
-        <option>Концерт «Перенос на весну»</option>
-        <option>Концерт «Антракт»</option>
-        <option>Концерт «Талон на талон»</option>
-        <option>Концерт «Ожидание»</option>
-        <option>Концерт «Справка о справке»</option>
-        <option>Приём у кота из кассы</option>
+        <option>Расстрел у стенки</option>
+        <option>Расстрел у стены самообслуживания</option>
+        <option>Льготный расстрел</option>
+        <option>Расстрел "ожидание"</option>
+        <option>Справка о справке</option>
+        <option>Приём у кота</option>
       </select>
     </div>
     <div class="field">
@@ -306,9 +306,9 @@
     <div class="field">
       <label for="reason">Причина обращения</label>
       <select id="reason">
-        <option>Пришло уведомление за ЖКХ</option>
-        <option>Нужна справка, что я не кот</option>
-        <option>Хочу продлить ожидание</option>
+        <option>Пришёл счёт за коммунальные услуги</option>
+        <option>Увидел цены на продукты</option>
+        </option>Не нравится зарплата</option>
         <option>Просто так</option>
         <option>Кот из кассы посоветовал</option>
       </select>
@@ -325,9 +325,9 @@
 
 <footer>
   <div class="disclaimer">
-    Это шуточный сайт-пародия. Он не имеет отношения к государственным органам, Кремлю и реальным концертам. Все совпадения с реальной бюрократией случайны.
+    Это шуточный сайт-пародия. Он не имеет отношения к государственным органам и реальным расстрелам. Все совпадения с реальной бюрократией случайны.
   </div>
-  <div class="small">ГосКонцерт © 2026 · Сатирический проект</div>
+  <div class="small">ГосРасстрел © 2026-2027</div>
 </footer>
 
 <script>
@@ -373,7 +373,7 @@
       text = 'Уважаемый(ая) ' + name + ', ';
     }
     text += 'вы записаны на «' + service + '». Причина: «' + reason + '». ';
-    text += 'Концерт состоится через 30 рабочих дней, но мы обязательно перенесём. ';
+    text += 'Расстрел состоится через 30 рабочих дней, желаем удачи. ';
     text += 'Пожалуйста, возьмите талон на талон.';
 
     resultTextEl.textContent = text;
