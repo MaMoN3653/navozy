@@ -1,6 +1,6 @@
 // ============ КОНФИГ ============
 const SUPABASE_URL = 'https://frfojxaqpbssldoschcm.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_DAOtsbJgsZbC5vpMcYEbA_4yCcsnFP';
+const SUPABASE_KEY = 'sb_publishable_oBKHMe3fHe_tndIOs7jUZQ_uIL9_0SZ';
 
 const WORLD = { w: 3000, h: 3000 };
 const TANK = {
@@ -8,10 +8,10 @@ const TANK = {
   speed: 3.2,
   turnSpeed: 0.045,
   maxHp: 100,
-  reload: 900,       // мс между выстрелами
+  reload: 900,
   bulletSpeed: 12,
   bulletDmg: 25,
-  bulletLife: 120,   // кадров
+  bulletLife: 120,
   respawn: 3000
 };
 
@@ -30,9 +30,9 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-let me = null;                 // мой танк
-let players = new Map();       // id -> танк (другие)
-let bullets = [];              // локальные пули (отправляются в БД)
+let me = null;
+let players = new Map();
+let bullets = [];
 let remoteBullets = new Map();
 let obstacles = [];
 let keys = {};
@@ -45,12 +45,10 @@ let respawnAt = 0;
 // ============ ИНИЦИАЛИЗАЦИЯ МИРА ============
 function genObstacles() {
   obstacles = [];
-  // камни и стены
   const count = 22;
   for (let i = 0; i < count; i++) {
     const x = Math.random() * (WORLD.w - 200) + 100;
     const y = Math.random() * (WORLD.h - 200) + 100;
-    // не ставим в центре
     if (Math.abs(x - WORLD.w/2) < 250 && Math.abs(y - WORLD.h/2) < 250) continue;
     obstacles.push({
       x, y,
@@ -78,6 +76,76 @@ canvas.addEventListener('mousedown', e => {
 });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
+// ===== ТАЧ-УПРАВЛЕНИЕ =====
+const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+let joyVec = { x: 0, y: 0 };
+let joyActive = false;
+
+const joystick = document.getElementById('joystick');
+const knob = document.getElementById('joystickKnob');
+const fireBtn = document.getElementById('fireBtn');
+const touchControls = document.getElementById('touchControls');
+
+// Джойстик
+function joyStart(e) {
+  e.preventDefault();
+  joyActive = true;
+}
+function joyMove(e) {
+  if (!joyActive) return;
+  e.preventDefault();
+  const rect = joystick.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const touch = e.touches ? e.touches[0] : e;
+  let dx = touch.clientX - cx;
+  let dy = touch.clientY - cy;
+  const maxR = rect.width / 2 - 20;
+  const len = Math.hypot(dx, dy);
+  if (len > maxR) {
+    dx = dx / len * maxR;
+    dy = dy / len * maxR;
+  }
+  knob.style.transform = `translate(${dx}px, ${dy}px)`;
+  joyVec.x = dx / maxR;
+  joyVec.y = dy / maxR;
+}
+function joyEnd(e) {
+  e.preventDefault();
+  joyActive = false;
+  knob.style.transform = 'translate(0,0)';
+  joyVec.x = 0;
+  joyVec.y = 0;
+}
+
+joystick.addEventListener('touchstart', joyStart, { passive: false });
+joystick.addEventListener('touchmove', joyMove, { passive: false });
+joystick.addEventListener('touchend', joyEnd, { passive: false });
+joystick.addEventListener('touchcancel', joyEnd, { passive: false });
+
+// Кнопка огня
+fireBtn.addEventListener('touchstart', e => {
+  e.preventDefault();
+  tryShoot();
+}, { passive: false });
+
+// Прицеливание тапом/свайпом по экрану
+canvas.addEventListener('touchstart', e => {
+  if (!me) return;
+  const t = e.touches[0];
+  mouse.x = t.clientX;
+  mouse.y = t.clientY;
+  e.preventDefault();
+}, { passive: false });
+
+canvas.addEventListener('touchmove', e => {
+  if (!me) return;
+  const t = e.touches[0];
+  mouse.x = t.clientX;
+  mouse.y = t.clientY;
+  e.preventDefault();
+}, { passive: false });
+
 // ============ МЕНЮ ============
 const menu = document.getElementById('menu');
 const statusEl = document.getElementById('status');
@@ -103,7 +171,6 @@ async function startGame() {
   const nick = document.getElementById('nickname').value.trim() || 'Игрок';
   const id = 'p_' + Math.random().toString(36).slice(2, 10);
 
-  // создаём свой танк
   me = {
     id,
     name: nick,
@@ -117,8 +184,8 @@ async function startGame() {
 
   menu.classList.add('hidden');
   document.getElementById('hud').classList.remove('hidden');
+  if (isTouch) touchControls.classList.remove('hidden');
 
-  // регистрация в БД
   await db.from('players').upsert({
     id: me.id,
     name: me.name,
@@ -130,10 +197,7 @@ async function startGame() {
     updated_at: Date.now()
   });
 
-  // подписки
   subscribeRealtime();
-
-  // heartbeat: обновляем позицию
   setInterval(heartbeat, 50);
   requestAnimationFrame(loop);
 }
@@ -155,20 +219,17 @@ async function heartbeat() {
 
 // ============ REALTIME ============
 function subscribeRealtime() {
-  // игроки
   db.channel('players-ch')
     .on('postgres_changes',
       { event: '*', schema: 'public', table: 'players' },
       payload => {
         const p = payload.new;
         if (!p || p.id === me.id) return;
-        // чистим старых
         if (p.updated_at && Date.now() - p.updated_at > 5000) return;
         players.set(p.id, p);
       })
     .subscribe();
 
-  // пули
   db.channel('bullets-ch')
     .on('postgres_changes',
       { event: 'INSERT', schema: 'public', table: 'bullets' },
@@ -215,24 +276,27 @@ async function tryShoot() {
 function update() {
   if (!me) return;
 
-  // респавн
   if (isDead && Date.now() > respawnAt) {
     respawn();
   }
 
   if (!me.alive) return;
 
-  // прицел башни
   const dx = mouse.x - W/2;
   const dy = mouse.y - H/2;
   me.turret = Math.atan2(dy, dx);
 
-  // движение
   let move = 0, turn = 0;
   if (keys['w'] || keys['arrowup']) move = 1;
   if (keys['s'] || keys['arrowdown']) move = -1;
   if (keys['a'] || keys['arrowleft']) turn = -1;
   if (keys['d'] || keys['arrowright']) turn = 1;
+
+  // Тач-джойстик
+  if (joyActive) {
+    move = -joyVec.y;
+    turn = joyVec.x;
+  }
 
   me.angle += turn * TANK.turnSpeed * (move !== 0 ? 1 : 1.3);
 
@@ -244,7 +308,6 @@ function update() {
     me.y = clamp(ny, TANK.size, WORLD.h - TANK.size);
   }
 
-  // свои пули
   for (let i = bullets.length - 1; i >= 0; i--) {
     const b = bullets[i];
     b.x += b.vx;
@@ -258,11 +321,9 @@ function update() {
       bullets.splice(i, 1);
       continue;
     }
-    // попадание в других игроков
     for (const [id, p] of players) {
       if (!p.alive) continue;
       if (dist(b.x, b.y, p.x, p.y) < TANK.size) {
-        // наносим урон через RPC/update
         damagePlayer(id, TANK.bulletDmg, me.id);
         bullets.splice(i, 1);
         break;
@@ -270,7 +331,6 @@ function update() {
     }
   }
 
-  // чужие пули
   for (const [id, b] of remoteBullets) {
     if (Date.now() - b.created_at > 3000) {
       remoteBullets.delete(id);
@@ -284,7 +344,6 @@ function update() {
     }
   }
 
-  // чистим старых игроков
   for (const [id, p] of players) {
     if (p.updated_at && Date.now() - p.updated_at > 8000) {
       players.delete(id);
@@ -306,7 +365,6 @@ async function damagePlayer(targetId, dmg, attackerId) {
     }
     return;
   }
-  // урон другому — читаем и обновляем
   const { data } = await db.from('players').select('hp, alive').eq('id', targetId).single();
   if (!data || !data.alive) return;
   const newHp = Math.max(0, data.hp - dmg);
@@ -367,11 +425,9 @@ function draw() {
 
   if (!me) return;
 
-  // камера следует за мной
   camX = me.x - W/2;
   camY = me.y - H/2;
 
-  // сетка
   ctx.strokeStyle = 'rgba(255,255,255,0.04)';
   ctx.lineWidth = 1;
   const gs = 100;
@@ -390,12 +446,10 @@ function draw() {
     ctx.stroke();
   }
 
-  // границы мира
   ctx.strokeStyle = '#ff4444';
   ctx.lineWidth = 4;
   ctx.strokeRect(-camX, -camY, WORLD.w, WORLD.h);
 
-  // препятствия
   for (const o of obstacles) {
     ctx.fillStyle = o.color;
     ctx.fillRect(o.x - camX, o.y - camY, o.w, o.h);
@@ -404,18 +458,15 @@ function draw() {
     ctx.strokeRect(o.x - camX, o.y - camY, o.w, o.h);
   }
 
-  // другие игроки
   for (const [id, p] of players) {
     if (!p.alive) continue;
     drawTank(p.x - camX, p.y - camY, p.angle, p.turret || 0, p.hp, p.name, '#3b82f6', false);
   }
 
-  // я
   if (me && me.alive) {
     drawTank(me.x - camX, me.y - camY, me.angle, me.turret, me.hp, me.name, '#4ade80', true);
   }
 
-  // пули
   for (const b of bullets) {
     ctx.fillStyle = '#ffb347';
     ctx.beginPath();
@@ -429,7 +480,6 @@ function draw() {
     ctx.fill();
   }
 
-  // прицел
   ctx.strokeStyle = 'rgba(255,255,255,0.5)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -440,7 +490,6 @@ function draw() {
   ctx.lineTo(mouse.x, mouse.y + 15);
   ctx.stroke();
 
-  // HUD
   if (me) {
     const hpPct = (me.hp / TANK.maxHp) * 100;
     document.getElementById('hpFill').style.width = hpPct + '%';
@@ -452,7 +501,6 @@ function draw() {
     document.getElementById('online').textContent = players.size + 1;
   }
 
-  // таймер респавна
   if (isDead) {
     const left = Math.max(0, Math.ceil((respawnAt - Date.now()) / 1000));
     document.getElementById('respawnTimer').textContent = left;
@@ -463,13 +511,11 @@ function drawTank(x, y, angle, turret, hp, name, color, isMe) {
   ctx.save();
   ctx.translate(x, y);
 
-  // тень
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.beginPath();
   ctx.ellipse(0, 6, TANK.size * 0.9, TANK.size * 0.5, 0, 0, Math.PI*2);
   ctx.fill();
 
-  // корпус
   ctx.rotate(angle);
   ctx.fillStyle = color;
   ctx.fillRect(-TANK.size*0.7, -TANK.size*0.55, TANK.size*1.4, TANK.size*1.1);
@@ -477,12 +523,10 @@ function drawTank(x, y, angle, turret, hp, name, color, isMe) {
   ctx.lineWidth = 3;
   ctx.strokeRect(-TANK.size*0.7, -TANK.size*0.55, TANK.size*1.4, TANK.size*1.1);
 
-  // гусеницы
   ctx.fillStyle = '#222';
   ctx.fillRect(-TANK.size*0.7, -TANK.size*0.7, TANK.size*1.4, TANK.size*0.18);
   ctx.fillRect(-TANK.size*0.7, TANK.size*0.52, TANK.size*1.4, TANK.size*0.18);
 
-  // башня
   ctx.rotate(turret - angle);
   ctx.fillStyle = '#2a2a2a';
   ctx.beginPath();
@@ -493,13 +537,11 @@ function drawTank(x, y, angle, turret, hp, name, color, isMe) {
   ctx.arc(0, 0, TANK.size*0.35, 0, Math.PI*2);
   ctx.fill();
 
-  // ствол
   ctx.fillStyle = '#1a1a1a';
   ctx.fillRect(0, -4, TANK.size*1.1, 8);
 
   ctx.restore();
 
-  // имя и HP
   ctx.save();
   ctx.translate(x, y);
   ctx.fillStyle = isMe ? '#4ade80' : '#3b82f6';
@@ -507,7 +549,6 @@ function drawTank(x, y, angle, turret, hp, name, color, isMe) {
   ctx.textAlign = 'center';
   ctx.fillText(name, 0, -TANK.size - 16);
 
-  // HP бар
   const barW = 50, barH = 5;
   ctx.fillStyle = 'rgba(0,0,0,0.6)';
   ctx.fillRect(-barW/2, -TANK.size - 8, barW, barH);
