@@ -6,12 +6,15 @@ body {
   overflow: hidden;
   color: #fff;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 canvas {
   display: block;
   cursor: crosshair;
   background: #1a2a1a;
+  touch-action: none;
 }
 
 .overlay {
@@ -34,11 +37,12 @@ canvas {
   padding: 40px 50px;
   text-align: center;
   box-shadow: 0 0 40px rgba(0, 150, 255, 0.2);
-  min-width: 340px;
+  min-width: 300px;
+  max-width: 90vw;
 }
 
 .panel h1 {
-  font-size: 42px;
+  font-size: 36px;
   background: linear-gradient(90deg, #ff6b35, #ffb347);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -46,7 +50,7 @@ canvas {
   letter-spacing: 2px;
 }
 
-.panel h2 { font-size: 32px; color: #ff4444; margin-bottom: 16px; }
+.panel h2 { font-size: 28px; color: #ff4444; margin-bottom: 16px; }
 
 .subtitle { color: #7a8ba0; margin-bottom: 24px; }
 
@@ -100,7 +104,7 @@ button:active { transform: translateY(0); }
   position: absolute;
   top: 20px;
   left: 20px;
-  width: 260px;
+  width: 220px;
   height: 28px;
   background: rgba(0,0,0,0.6);
   border: 2px solid #2e4a6b;
@@ -131,9 +135,9 @@ button:active { transform: translateY(0); }
   background: rgba(0,0,0,0.6);
   border: 2px solid #2e4a6b;
   border-radius: 8px;
-  padding: 12px 18px;
-  font-size: 14px;
-  line-height: 1.8;
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 1.7;
 }
 
 .controls-hint {
@@ -146,4 +150,63 @@ button:active { transform: translateY(0); }
   border-radius: 20px;
   font-size: 13px;
   color: #9ab;
+  white-space: nowrap;
+}
+
+/* Тач-управление */
+#touchControls {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+}
+
+#joystick {
+  position: absolute;
+  bottom: 40px;
+  left: 30px;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.08);
+  border: 2px solid rgba(255,255,255,0.25);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+#joystickKnob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 60px;
+  height: 60px;
+  margin: -30px 0 0 -30px;
+  border-radius: 50%;
+  background: rgba(255,107,53,0.85);
+  border: 2px solid #ffb347;
+  pointer-events: none;
+}
+
+#fireBtn {
+  position: absolute;
+  bottom: 50px;
+  right: 30px;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ff6b35, #c2410c);
+  border: 3px solid #ffb347;
+  color: #fff;
+  font-size: 36px;
+  pointer-events: auto;
+  touch-action: none;
+  box-shadow: 0 0 20px rgba(255,107,53,0.5);
+  padding: 0;
+  width: 100px;
+}
+#fireBtn:active { transform: scale(0.92); }
+
+/* Скрываем подсказку клавиатуры на тач-устройствах */
+@media (pointer: coarse) {
+  .controls-hint { display: none; }
 }
