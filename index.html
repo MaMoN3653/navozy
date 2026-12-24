@@ -2,59 +2,384 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Танки Онлайн</title>
-<link rel="stylesheet" href="style.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ГосКонцерт — портал записи на концерт в Кремле</title>
+<style>
+  :root {
+    --blue: #0d4cd3;
+    --blue-dark: #0a3aa8;
+    --bg: #f2f5fb;
+    --card: #ffffff;
+    --text: #1a1a2e;
+    --muted: #6b7280;
+    --border: #dbe2f0;
+    --green: #1a9e5c;
+    --gold: #c9a227;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    background: var(--blue);
+    color: #fff;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .logo {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo span { font-size: 26px; }
+  nav a {
+    color: #fff;
+    text-decoration: none;
+    margin-left: 18px;
+    font-size: 14px;
+    opacity: 0.9;
+  }
+  nav a:hover { opacity: 1; text-decoration: underline; }
+
+  .hero {
+    background: linear-gradient(135deg, var(--blue) 0%, var(--blue-dark) 100%);
+    color: #fff;
+    padding: 48px 24px;
+    text-align: center;
+  }
+  .hero h1 { font-size: 32px; margin-bottom: 10px; }
+  .hero p { font-size: 16px; opacity: 0.9; max-width: 660px; margin: 0 auto; }
+
+  main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 32px 20px 64px;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    text-align: center;
+  }
+  .stat .num { font-size: 26px; font-weight: 800; color: var(--blue); }
+  .stat .label { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  .section-title { font-size: 20px; margin: 28px 0 14px; }
+
+  .services {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .service {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .service:hover {
+    box-shadow: 0 8px 24px rgba(13,76,211,0.12);
+    transform: translateY(-2px);
+  }
+  .service h3 { font-size: 16px; margin-bottom: 6px; }
+  .service p { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+  .service button {
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .service button:hover { background: var(--blue-dark); }
+
+  .form-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-top: 16px;
+  }
+  .form-card h3 { margin-bottom: 14px; }
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .field input, .field select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fff;
+  }
+  .field input:focus, .field select:focus {
+    outline: 2px solid var(--blue);
+    border-color: var(--blue);
+  }
+  .submit-btn {
+    background: var(--green);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 20px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+  }
+  .submit-btn:hover { background: #15804a; }
+
+  .result {
+    display: none;
+    margin-top: 18px;
+    background: #eef7f2;
+    border: 1px solid #b7e0cc;
+    border-radius: 10px;
+    padding: 16px;
+    font-size: 14px;
+  }
+  .result.show { display: block; }
+  .result .ticket {
+    font-family: monospace;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--green);
+    letter-spacing: 1px;
+    margin: 6px 0;
+  }
+
+  .queue-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    margin-top: 16px;
+  }
+  .queue-box .big {
+    font-size: 40px;
+    font-weight: 900;
+    color: var(--blue);
+    line-height: 1;
+  }
+  .queue-box .small { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .progress {
+    height: 12px;
+    background: #e5eaf5;
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 14px 0 6px;
+  }
+  .progress .bar {
+    height: 100%;
+    width: 0.0001%;
+    background: linear-gradient(90deg, var(--blue), #4f8cff);
+    transition: width 0.4s;
+  }
+
+  footer {
+    background: #0b1a3a;
+    color: #c7d2e8;
+    padding: 28px 20px;
+    font-size: 13px;
+    text-align: center;
+  }
+  footer .disclaimer { max-width: 680px; margin: 0 auto 10px; opacity: 0.9; }
+  footer .small { opacity: 0.6; font-size: 12px; }
+
+  @media (max-width: 560px) {
+    .hero h1 { font-size: 24px; }
+    nav a { margin-left: 12px; font-size: 13px; }
+  }
+</style>
 </head>
 <body>
 
-<!-- Меню -->
-<div id="menu" class="overlay">
-  <div class="panel">
-    <h1>🎯 ТАНКИ ОНЛАЙН</h1>
-    <p class="subtitle">Мультиплеерная битва</p>
-    <input id="nickname" type="text" placeholder="Ваш позывной" maxlength="16" value="Игрок">
-    <button id="playBtn">В БОЙ</button>
-    <div id="status" class="status">Подключение...</div>
-  </div>
-</div>
+<header>
+  <div class="logo"><span>🏛️</span> ГосКонцерт</div>
+  <nav>
+    <a href="#services">Концерты</a>
+    <a href="#queue">Очередь</a>
+    <a href="#apply">Записаться</a>
+  </nav>
+</header>
 
-<!-- HUD -->
-<div id="hud" class="hidden">
-  <div class="hp-bar">
-    <div id="hpFill"></div>
-    <span id="hpText">100</span>
-  </div>
+<section class="hero">
+  <h1>Портал записи на концерт в Кремле</h1>
+  <p>Запишитесь на выступление, которое обязательно перенесут. Мы ценим ваше время и поэтому тратим его бережно — по 40 минут на каждое окно кассы.</p>
+</section>
+
+<main>
   <div class="stats">
-    <div>💥 Убийств: <span id="kills">0</span></div>
-    <div>💀 Смертей: <span id="deaths">0</span></div>
-    <div>👥 Онлайн: <span id="online">0</span></div>
+    <div class="stat"><div class="num">146 000 000</div><div class="label">человек в очереди</div></div>
+    <div class="stat"><div class="num">∞</div><div class="label">среднее время ожидания</div></div>
+    <div class="stat"><div class="num">0</div><div class="label">окон кассы открыто</div></div>
+    <div class="stat"><div class="num">1</div><div class="label">кот в кассе</div></div>
   </div>
-  <div class="controls-hint">
-    WASD — движение · Мышь — башня · ЛКМ — огонь · R — респавн
+
+  <h2 class="section-title" id="services">Доступные концерты</h2>
+  <div class="services">
+    <div class="service">
+      <h3>Концерт «Перенос на весну»</h3>
+      <p>Выступает симфонический оркестр. Концерт перенесён на весну. Весна перенесена на следующий год.</p>
+      <button onclick="selectService('Концерт «Перенос на весну»')">Выбрать</button>
+    </div>
+    <div class="service">
+      <h3>Концерт «Антракт»</h3>
+      <p>Программа состоит из одного антракта. Артисты выйдут, если успеют. Обычно не успевают.</p>
+      <button onclick="selectService('Концерт «Антракт»')">Выбрать</button>
+    </div>
+    <div class="service">
+      <h3>Концерт «Талон на талон»</h3>
+      <p>Получите талон, чтобы получить талон на получение талона на концерт. Классика жанра.</p>
+      <button onclick="selectService('Концерт «Талон на талон»')">Выбрать</button>
+    </div>
+    <div class="service">
+      <h3>Концерт «Ожидание»</h3>
+      <p>Программа: 2 часа ожидания, 10 минут музыки. Если повезёт — 15 минут.</p>
+      <button onclick="selectService('Концерт «Ожидание»')">Выбрать</button>
+    </div>
+    <div class="service">
+      <h3>Концерт «Справка о справке»</h3>
+      <p>Подтверждает, что предыдущий концерт действительно был. Или не был. Справка платная.</p>
+      <button onclick="selectService('Концерт «Справка о справке»')">Выбрать</button>
+    </div>
+    <div class="service">
+      <h3>Приём у кота из кассы</h3>
+      <p>Кот принимает без записи, но только по вторникам. И только если он не спит.</p>
+      <button onclick="selectService('Приём у кота из кассы')">Выбрать</button>
+    </div>
   </div>
-</div>
 
-<!-- Экран смерти -->
-<div id="deadScreen" class="overlay hidden">
-  <div class="panel">
-    <h2>💀 УНИЧТОЖЕН</h2>
-    <p>Респавн через <span id="respawnTimer">3</span>...</p>
-    <button id="respawnBtn">ВОЗРОДИТЬСЯ</button>
+  <h2 class="section-title" id="queue">Текущая очередь</h2>
+  <div class="queue-box">
+    <div class="big" id="queueNum">146 000 000</div>
+    <div class="small">человек перед вами</div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div class="small" id="queueStatus">Очередь движется со скоростью 1 человек в год</div>
+    <button class="submit-btn" style="margin-top:14px;max-width:260px;" onclick="refreshQueue()">Обновить очередь</button>
   </div>
-</div>
 
-<!-- Тач-управление -->
-<div id="touchControls" class="hidden">
-  <div id="joystick">
-    <div id="joystickKnob"></div>
+  <h2 class="section-title" id="apply">Записаться на концерт</h2>
+  <div class="form-card">
+    <h3>Форма записи</h3>
+    <div class="field">
+      <label for="serviceSelect">Концерт</label>
+      <select id="serviceSelect">
+        <option>Концерт «Перенос на весну»</option>
+        <option>Концерт «Антракт»</option>
+        <option>Концерт «Талон на талон»</option>
+        <option>Концерт «Ожидание»</option>
+        <option>Концерт «Справка о справке»</option>
+        <option>Приём у кота из кассы</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="name">Ваше имя (для очереди)</label>
+      <input id="name" type="text" placeholder="Например, Иван">
+    </div>
+    <div class="field">
+      <label for="reason">Причина обращения</label>
+      <select id="reason">
+        <option>Пришло уведомление за ЖКХ</option>
+        <option>Нужна справка, что я не кот</option>
+        <option>Хочу продлить ожидание</option>
+        <option>Просто так</option>
+        <option>Кот из кассы посоветовал</option>
+      </select>
+    </div>
+    <button class="submit-btn" onclick="submitForm()">Записаться в очередь</button>
+
+    <div class="result" id="result">
+      <div>Заявка принята. Ваш номер в очереди:</div>
+      <div class="ticket" id="ticket">—</div>
+      <div id="resultText"></div>
+    </div>
   </div>
-  <button id="fireBtn">🔥</button>
-</div>
+</main>
 
-<canvas id="canvas"></canvas>
+<footer>
+  <div class="disclaimer">
+    Это шуточный сайт-пародия. Он не имеет отношения к государственным органам, Кремлю и реальным концертам. Все совпадения с реальной бюрократией случайны.
+  </div>
+  <div class="small">ГосКонцерт © 2026 · Сатирический проект</div>
+</footer>
 
-<script src="game.js"></script>
+<script>
+  const queueEl = document.getElementById('queueNum');
+  const barEl = document.getElementById('bar');
+  const statusEl = document.getElementById('queueStatus');
+  const resultEl = document.getElementById('result');
+  const ticketEl = document.getElementById('ticket');
+  const resultTextEl = document.getElementById('resultText');
+  const serviceSelect = document.getElementById('serviceSelect');
+
+  let queue = 146000000;
+
+  function formatNum(n) {
+    return n.toLocaleString('ru-RU').replace(/,/g, ' ');
+  }
+
+  function refreshQueue() {
+    queue = Math.max(0, queue - 1);
+    queueEl.textContent = formatNum(queue);
+    const progress = ((146000000 - queue) / 146000000) * 100;
+    barEl.style.width = Math.max(0.0001, progress) + '%';
+    statusEl.textContent = 'Очередь движется со скоростью 1 человек в год. Вы продвинулись!';
+  }
+
+  function selectService(name) {
+    serviceSelect.value = name;
+    document.getElementById('apply').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function submitForm() {
+    const name = document.getElementById('name').value.trim();
+    const service = serviceSelect.value;
+    const reason = document.getElementById('reason').value;
+
+    const ticket = 'КР-' + Math.floor(100000 + Math.random() * 900000);
+    ticketEl.textContent = ticket;
+
+    let text = '';
+    if (!name) {
+      text = 'Вы не указали имя, поэтому мы записали вас как «Гражданин без имени». ';
+    } else {
+      text = 'Уважаемый(ая) ' + name + ', ';
+    }
+    text += 'вы записаны на «' + service + '». Причина: «' + reason + '». ';
+    text += 'Концерт состоится через 30 рабочих дней, но мы обязательно перенесём. ';
+    text += 'Пожалуйста, возьмите талон на талон.';
+
+    resultTextEl.textContent = text;
+    resultEl.classList.add('show');
+    resultEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+</script>
 </body>
 </html>
